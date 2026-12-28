@@ -7,5 +7,9 @@ build/
 *.log
 .DS_Store
 coverage/
+tmp/finance-close/
+*.dump
+*.sql.gz
+*.age
 apps/web-mobile/android/app/build/
 apps/web-mobile/ios/App/build/
