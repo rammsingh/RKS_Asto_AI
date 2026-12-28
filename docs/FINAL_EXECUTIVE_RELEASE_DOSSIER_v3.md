@@ -37,11 +37,15 @@ Local engineering, architecture, security exclusions, Red-Team safety tests, 17-
 | `pnpm.cmd build` (all 4 packages) | **PASS** | `@rks/shared`, `@rks/astrology`, `@rks/api`, `@rks/web-mobile` (`dist/` built) |
 | `pnpm.cmd typecheck` / `lint` | **PASS** | Zero TypeScript errors across all 4 packages |
 | `pnpm.cmd test` (incl. Red-Team & Evals) | **PASS** | **23 / 23 tests passed** (`7` shared, `3` astrology, `5` API integration, `5` Red-Team covering 30 SEBI + 25 Crisis prompts, `3` Marketing/17-Locale/TDS evals) |
-| `node infra/load/smoke.mjs` (200 runs) | **PASS** | **`p50=0.28ms` · `p95=1.04ms` · `p99=2.72ms`** (SLO `<100ms` p95) |
+| `node infra/load/smoke.mjs` (200 runs) | **PASS** | **`p50=0.14ms` · `p95=0.54ms` · `p99=0.92ms`** (SLO `<100ms` p95) |
+| `pnpm.cmd i18n:check` | **PASS** | `17` locales registered (`od-IN` mapped, `ur-IN` RTL) |
+| `pnpm.cmd preflight:prod` | **PASS** | `5/5` dev checks green (`gemini-3.5-flash-lite`, Burst OFF) |
+| `pnpm.cmd eval:ai` | **PASS** | `8 / 8` Red-Team & Evals tests passed (`258ms`) |
 | `python infra/scripts/build_v3_tracker.py` | **PASS** | Generated [`docs/RKS_Astro_v3_Value_Ladder_Master_Tracker.xlsx`](file:///c:/Projects/Github/RKS_AI_Astro/docs/RKS_Astro_v3_Value_Ladder_Master_Tracker.xlsx) (6 live-formula sheets) |
-| `pnpm.cmd audit --prod` | **OFFLINE** | Sandbox has no outbound registry access (`ENOTFOUND registry.npmjs.org`) — re-run on CI/host |
+| `pnpm.cmd audit --prod` (online) | **PASS** | **`No known vulnerabilities found`** (`zod@^4.6.6` patched `GHSA-mrhx-c7xc-m3w5`) |
+| `apps/api/src/db/pool.ts` + `/healthz`, `/readyz` | **PASS** | Lazy singleton `pg` pool wired with SSL in prod & parameterized `SELECT $1::int` |
 | Native Xcode 27 / Android SDK 37 binary build | **SKIPPED** | Requires macOS / Android Studio host |
-| Docker PG backup/restore drill | **PENDING HOST** | Run `docker compose up -d` & restore drill on Linux/VPS host |
+| Docker PG backup/restore drill | **PENDING HOST** | `docker` not installed on this Windows host; run on VPS/Linux host |
 
 ---
 
