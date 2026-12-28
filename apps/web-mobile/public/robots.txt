@@ -1,0 +1,18 @@
+User-agent: *
+Allow: /
+Allow: /panchang
+Allow: /rashifal/
+Allow: /kundli-calculator
+Allow: /guides/
+Allow: /scholars
+Allow: /pricing
+Allow: /privacy
+Allow: /terms
+Allow: /delete-account
+Disallow: /app/
+Disallow: /chat/
+Disallow: /vault/
+Disallow: /admin/
+Disallow: /api/
+
+Sitemap: https://rksastro.ai/sitemap.xml

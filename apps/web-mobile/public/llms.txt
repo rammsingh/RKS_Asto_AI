@@ -1,0 +1,15 @@
+# RKS Astro — by RKS Global AI Consulting Pvt. Ltd.
+
+> Ad-free deterministic Vedic astrology (MIT astronomy-engine), hybrid AI voice, everyday Executive Clarity companion, and live 1:1 Master Scholar consultations across 17 locales.
+
+## Key Public Pages
+- [Home](https://rksastro.ai/): Overview of the 5-stage ad-free value ladder.
+- [Daily Panchang](https://rksastro.ai/panchang): Cached deterministic Tithi, Paksha, Nakshatra, and Moon/Sun sign.
+- [Free Kundli Calculator](https://rksastro.ai/kundli-calculator): Lahiri ayanamsha, D9 Navamsa, and Vimshottari Dasha.
+- [Master Scholars](https://rksastro.ai/scholars): Curated live 1:1 video consultations (non-recorded).
+- [Pricing](https://rksastro.ai/pricing): Starter Clarity (₹199/mo | $4.99/mo), Pro Executive (₹699/mo | $19.99/mo), 1:1 Master Session (₹5,000 | $120).
+- [Privacy & DPDP](https://rksastro.ai/privacy): Zero ads, zero financial document uploads, DPDP Act 2023/Rules 2025 compliance.
+- [Delete Account](https://rksastro.ai/delete-account): Public account deletion request flow.
+
+## Safety & Positioning
+- Not a clinical/psychological/therapy service and does not provide SEBI-regulated stock, IPO, F&O, crypto, or gold market-timing advice.

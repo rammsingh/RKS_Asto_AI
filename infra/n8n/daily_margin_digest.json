@@ -1,0 +1,48 @@
+{
+  "name": "RKS Astro v3.0 — Daily 9 AM IST Margin Digest",
+  "nodes": [
+    {
+      "id": "cron-9am-ist",
+      "name": "Daily 9:00 AM IST",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [200, 260],
+      "parameters": {
+        "rule": {
+          "interval": [{ "field": "cronExpression", "expression": "30 3 * * *" }]
+        }
+      }
+    },
+    {
+      "id": "fetch-digest",
+      "name": "Fetch Margin Digest",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4,
+      "position": [440, 260],
+      "parameters": {
+        "method": "GET",
+        "url": "https://api.rksglobal.co.in/api/admin/margin-digest"
+      }
+    },
+    {
+      "id": "email-digest",
+      "name": "Email Director Digest",
+      "type": "n8n-nodes-base.emailSend",
+      "typeVersion": 2,
+      "position": [680, 260],
+      "parameters": {
+        "toEmail": "director@rksglobal.co.in",
+        "subject": "RKS Astro — Daily Margin Digest",
+        "text": "={{ JSON.stringify($json, null, 2) }}"
+      }
+    }
+  ],
+  "connections": {
+    "Daily 9:00 AM IST": {
+      "main": [[{ "node": "Fetch Margin Digest", "type": "main", "index": 0 }]]
+    },
+    "Fetch Margin Digest": {
+      "main": [[{ "node": "Email Director Digest", "type": "main", "index": 0 }]]
+    }
+  }
+}

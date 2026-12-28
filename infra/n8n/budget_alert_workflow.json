@@ -1,0 +1,68 @@
+{
+  "name": "RKS Astro v3.0 — Budget Alert Dispatcher",
+  "nodes": [
+    {
+      "id": "webhook-budget-alert",
+      "name": "Budget Alert Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [200, 300],
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "rks-budget-alert",
+        "responseMode": "onReceived"
+      }
+    },
+    {
+      "id": "email-alert",
+      "name": "Send Alert Email (SES / Resend)",
+      "type": "n8n-nodes-base.emailSend",
+      "typeVersion": 2,
+      "position": [520, 140],
+      "parameters": {
+        "toEmail": "={{ $json.body.adminEmail || 'director@rksglobal.co.in' }}",
+        "subject": "={{ $json.body.subject }}",
+        "text": "={{ $json.body.message }}"
+      }
+    },
+    {
+      "id": "whatsapp-utility",
+      "name": "WhatsApp Utility Template (85%+)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4,
+      "position": [520, 300],
+      "parameters": {
+        "method": "POST",
+        "url": "https://graph.facebook.com/v21.0/YOUR_PHONE_NUMBER_ID/messages",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\"messaging_product\":\"whatsapp\",\"to\":\"{{$json.body.adminPhone}}\",\"type\":\"template\",\"template\":{\"name\":\"rks_budget_alert\",\"language\":{\"code\":\"en\"}}}"
+      }
+    },
+    {
+      "id": "telegram-backup",
+      "name": "Telegram Backup Alert (85%+)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4,
+      "position": [520, 460],
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.telegram.org/botYOUR_BOT_TOKEN/sendMessage",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\"chat_id\":\"YOUR_CHAT_ID\",\"text\":\"{{$json.body.message}}\"}"
+      }
+    }
+  ],
+  "connections": {
+    "Budget Alert Webhook": {
+      "main": [
+        [
+          { "node": "Send Alert Email (SES / Resend)", "type": "main", "index": 0 },
+          { "node": "WhatsApp Utility Template (85%+)", "type": "main", "index": 0 },
+          { "node": "Telegram Backup Alert (85%+)", "type": "main", "index": 0 }
+        ]
+      ]
+    }
+  }
+}

@@ -1,0 +1,23 @@
+{
+  "name": "rks-astro-v3",
+  "version": "3.0.0",
+  "private": true,
+  "description": "RKS Astro & Clarity Platform — v3.0 5-Stage Value Ladder (Zero Ads)",
+  "packageManager": "pnpm@10.0.0",
+  "engines": {
+    "node": ">=22.0.0"
+  },
+  "scripts": {
+    "dev": "pnpm -r --parallel dev",
+    "build": "pnpm -r build",
+    "typecheck": "pnpm -r typecheck",
+    "lint": "pnpm -r lint",
+    "test": "pnpm -r test",
+    "db:migrate": "node --input-type=module -e \"console.log('Run db/migrations/001_initial_v3.sql against DATABASE_URL via psql or apps/api migrate script');\"",
+    "db:seed": "node --input-type=module -e \"if (process.env.NODE_ENV === 'production') { console.error('Refusing to seed in production'); process.exit(1); } console.log('Run db/seeds/dev_seed.sql against DATABASE_URL via psql');\""
+  },
+  "devDependencies": {
+    "typescript": "^5.7.3",
+    "vitest": "^3.0.5"
+  }
+}

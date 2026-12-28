@@ -1,0 +1,473 @@
+import Fastify, { type FastifyReply, type FastifyRequest } from 'fastify';
+import cors from '@fastify/cors';
+import { randomUUID } from 'node:crypto';
+import { z } from 'zod';
+import {
+  ACTIVE_LAUNCH_LOCALES,
+  BRAND_CONFIG,
+  BudgetCategorySchema,
+  ChatRequestSchema,
+  DpdpRightsRequestSchema,
+  OAuthLoginSchema,
+  OnboardingSchema,
+  SafetyReportSchema,
+  SUPPORTED_LOCALES,
+  VaultProfileCreateSchema,
+  detectPoachingAttempt,
+  encryptField,
+  isMinorDob,
+} from '@rks/shared';
+import {
+  calculateVedicChart,
+  computeCompatibilitySummary,
+  getDailyPanchang,
+} from '@rks/astrology';
+import { ENV } from './config.js';
+import { AppStore, type UserRecord } from './store.js';
+import { BudgetGuardService } from './services/budgetGuard.js';
+import { HybridVoiceRouter } from './services/voiceRouter.js';
+import { AiChatService } from './services/aiService.js';
+import { BillingService } from './services/billingService.js';
+
+export function buildServer(existingStore?: AppStore) {
+  const app = Fastify({ logger: false });
+  const store = existingStore ?? new AppStore();
+  const budget = new BudgetGuardService(store);
+  const voice = new HybridVoiceRouter(store, budget);
+  const ai = new AiChatService(store, budget);
+  const billing = new BillingService(store, budget);
+
+  app.register(cors, { origin: true, credentials: true });
+
+  // Simple stateless demo auth header resolver (`x-user-id` in mock mode / Bearer stub)
+  function getAuthUser(req: FastifyRequest): UserRecord | null {
+    const uid = req.headers['x-user-id'];
+    if (typeof uid === 'string' && store.users.has(uid)) {
+      return store.users.get(uid) ?? null;
+    }
+    const auth = req.headers.authorization;
+    if (typeof auth === 'string' && auth.startsWith('Bearer rks_')) {
+      const id = auth.replace('Bearer rks_', '').trim();
+      return store.users.get(id) ?? null;
+    }
+    return null;
+  }
+
+  function requireUser(req: FastifyRequest, reply: FastifyReply): UserRecord | null {
+    const u = getAuthUser(req);
+    if (!u) {
+      reply.code(401).send({ error: 'Authentication required' });
+      return null;
+    }
+    return u;
+  }
+
+  function requireAdmin(req: FastifyRequest, reply: FastifyReply): UserRecord | null {
+    const u = requireUser(req, reply);
+    if (!u) return null;
+    if (!['super_admin', 'finance', 'scholar_ops', 'rm_lead', 'legal_dpo'].includes(u.role)) {
+      reply.code(403).send({ error: 'Admin role required' });
+      return null;
+    }
+    return u;
+  }
+
+  // Health & Public Config
+  app.get('/health', async () => ({ status: 'ok', version: '3.0.0', zeroAds: true }));
+
+  app.get('/api/config/public', async () => ({
+    brand: BRAND_CONFIG,
+    activeLocales: ACTIVE_LAUNCH_LOCALES,
+    supportedLocales: SUPPORTED_LOCALES,
+    featureFlags: store.featureFlags,
+    tiers: Array.from(store.tiers.values()),
+    elevenBurstEnabled: false,
+  }));
+
+  app.get('/api/panchang/today', async () => getDailyPanchang(new Date()));
+
+  // Auth (Google OAuth 2.0 + Sign in with Apple)
+  app.post('/api/auth/oauth', async (req, reply) => {
+    const parsed = OAuthLoginSchema.safeParse(req.body);
+    if (!parsed.success) return reply.code(400).send({ error: parsed.error.flatten() });
+    const data = parsed.data;
+    const email = data.email ?? `${data.provider}.${data.idToken.slice(0, 8)}@rksastro.test`;
+
+    let user = Array.from(store.users.values()).find((u) => u.email === email);
+    if (!user) {
+      // Anti-farming: if deviceIdHash already claimed free quota, initialize as exhausted
+      const alreadyClaimed = store.deviceClaims.has(data.deviceIdHash);
+      user = {
+        id: randomUUID(),
+        googleUid: data.provider === 'google' ? data.idToken : undefined,
+        appleSub: data.provider === 'apple' ? data.idToken : undefined,
+        email,
+        fullName: data.fullName ?? 'Member',
+        role: 'user',
+        tierCode: 'free',
+        countryCode: data.preferredLanguage === 'en-US' ? 'US' : 'IN',
+        currency: data.preferredLanguage === 'en-US' || data.preferredLanguage === 'en-GB' ? 'USD' : 'INR',
+        preferredLanguage: data.preferredLanguage,
+        lifetimeChatUsed: alreadyClaimed ? 5 : 0,
+        monthlyChatUsed: 0,
+        monthlyVoiceSecUsed: 0,
+        marketingOptIn: false,
+        createdAt: new Date().toISOString(),
+      };
+      store.users.set(user.id, user);
+      if (!alreadyClaimed) store.deviceClaims.set(data.deviceIdHash, user.id);
+    }
+
+    return {
+      accessToken: `rks_${user.id}`,
+      user,
+      tier: store.tiers.get(user.tierCode),
+    };
+  });
+
+  app.post('/api/auth/onboarding', async (req, reply) => {
+    const user = requireUser(req, reply);
+    if (!user) return;
+    const parsed = OnboardingSchema.safeParse(req.body);
+    if (!parsed.success) return reply.code(400).send({ error: parsed.error.flatten() });
+
+    const now = new Date().toISOString();
+    user.age18ConfirmedAt = now;
+    user.consentAcceptedAt = now;
+    user.marketingOptIn = parsed.data.marketingOptIn;
+    user.preferredLanguage = parsed.data.preferredLanguage;
+
+    store.dpdpConsentLogs.push(
+      { id: randomUUID(), userId: user.id, purposeCode: 'core_kundli_ai', action: 'granted', createdAt: now },
+      { id: randomUUID(), userId: user.id, purposeCode: 'marketing', action: parsed.data.marketingOptIn ? 'granted' : 'withdrawn', createdAt: now }
+    );
+    return { ok: true, user };
+  });
+
+  // Account deletion (In-app + Public web flow)
+  app.delete('/api/users/me', async (req, reply) => {
+    const user = requireUser(req, reply);
+    if (!user) return;
+    user.deletionRequestedAt = new Date().toISOString();
+    for (const [k, v] of store.vault.entries()) {
+      if (v.userId === user.id) store.vault.delete(k);
+    }
+    store.messages = store.messages.filter((m) => m.userId !== user.id);
+    store.dpdpRightsRequests.push({
+      id: randomUUID(),
+      userId: user.id,
+      requestType: 'erasure',
+      details: 'In-app account deletion initiated (30-day purge; anonymized GST records retained per law).',
+      slaDueAt: new Date(Date.now() + 30 * 86400000).toISOString(),
+      status: 'in_progress',
+      createdAt: new Date().toISOString(),
+    });
+    return { ok: true, deletionRequestedAt: user.deletionRequestedAt };
+  });
+
+  app.post('/api/public/delete-account', async (req, reply) => {
+    const body = z.object({ email: z.string().email(), reason: z.string().max(400).optional() }).safeParse(req.body);
+    if (!body.success) return reply.code(400).send({ error: body.error.flatten() });
+    return {
+      ok: true,
+      message: 'Account deletion verification link queued. Processing completes within 30 days (tax records retained per law).',
+    };
+  });
+
+  // Family Vault (DPDP Sec 6 + Sec 9 + tier caps)
+  app.get('/api/vault', async (req, reply) => {
+    const user = requireUser(req, reply);
+    if (!user) return;
+    const profiles = Array.from(store.vault.values()).filter((p) => p.userId === user.id);
+    return { profiles, maxProfiles: store.tiers.get(user.tierCode)?.maxVaultProfiles ?? 1 };
+  });
+
+  app.post('/api/vault', async (req, reply) => {
+    const user = requireUser(req, reply);
+    if (!user) return;
+    const parsed = VaultProfileCreateSchema.safeParse(req.body);
+    if (!parsed.success) return reply.code(400).send({ error: parsed.error.flatten() });
+
+    const existing = Array.from(store.vault.values()).filter((p) => p.userId === user.id);
+    const maxAllowed = store.tiers.get(user.tierCode)?.maxVaultProfiles ?? 1;
+    if (existing.length >= maxAllowed) {
+      store.funnelEvents.push({
+        id: randomUUID(),
+        userId: user.id,
+        fromStage: user.tierCode,
+        toStage: user.tierCode === 'free' ? 'starter' : 'pro',
+        triggerReason: 'vault_limit',
+        revenueInr: 0,
+        createdAt: new Date().toISOString(),
+      });
+      return reply.code(403).send({ error: `Vault limit (${maxAllowed}) reached. Upgrade to add more profiles.`, upgradePrompt: user.tierCode === 'free' ? 'starter' : 'pro' });
+    }
+
+    const d = parsed.data;
+    const minor = isMinorDob(d.dob);
+    if (d.relationTag !== 'self' && !d.thirdPartyConsentConfirmed) {
+      return reply.code(400).send({ error: 'DPDP Section 6 third-party consent confirmation is required for non-self profiles.' });
+    }
+    if (minor && !d.guardianConfirmed) {
+      return reply.code(400).send({ error: 'DPDP Section 9 parental/guardian confirmation is required for profiles under 18.' });
+    }
+
+    const chart = calculateVedicChart({
+      dob: d.dob,
+      tob: d.tob,
+      isTimeUnknown: d.isTimeUnknown,
+      latitude: d.latitude,
+      longitude: d.longitude,
+      ianaTimezone: d.ianaTimezone,
+    });
+
+    const profile = {
+      id: randomUUID(),
+      userId: user.id,
+      profileName: d.profileName,
+      relationTag: d.relationTag,
+      dob: d.dob,
+      tob: d.tob,
+      isTimeUnknown: d.isTimeUnknown,
+      birthPlace: d.birthPlace,
+      latitude: d.latitude,
+      longitude: d.longitude,
+      ianaTimezone: d.ianaTimezone,
+      chart,
+      isMinor: minor,
+      thirdPartyConsentAt: d.relationTag !== 'self' ? new Date().toISOString() : undefined,
+      guardianConfirmedAt: minor ? new Date().toISOString() : undefined,
+      createdAt: new Date().toISOString(),
+    };
+    store.vault.set(profile.id, profile);
+    return reply.code(201).send(profile);
+  });
+
+  app.post('/api/vault/compatibility', async (req, reply) => {
+    const user = requireUser(req, reply);
+    if (!user) return;
+    const body = z.object({ profileAId: z.string().uuid(), profileBId: z.string().uuid() }).safeParse(req.body);
+    if (!body.success) return reply.code(400).send({ error: body.error.flatten() });
+    const a = store.vault.get(body.data.profileAId);
+    const b = store.vault.get(body.data.profileBId);
+    if (!a || !b || a.userId !== user.id || b.userId !== user.id) {
+      return reply.code(404).send({ error: 'Profiles not found' });
+    }
+    return computeCompatibilitySummary(a.chart, b.chart);
+  });
+
+  // Agents & AI Chat (SEBI + Crisis + Gemini 3.5 Flash-Lite)
+  app.get('/api/agents', async () => ({ agents: Array.from(store.agents.values()).filter((a) => a.isActive) }));
+
+  app.post('/api/chat', async (req, reply) => {
+    const user = requireUser(req, reply);
+    if (!user) return;
+    const parsed = ChatRequestSchema.safeParse(req.body);
+    if (!parsed.success) return reply.code(400).send({ error: parsed.error.flatten() });
+    const agent = store.agents.get(parsed.data.agentSlug) ?? Array.from(store.agents.values())[0];
+    const profile = parsed.data.kundliId ? store.vault.get(parsed.data.kundliId) : undefined;
+    return ai.generateReply(user, agent, parsed.data.message, parsed.data.language, profile?.chart);
+  });
+
+  app.post('/api/chat/report', async (req, reply) => {
+    const user = requireUser(req, reply);
+    if (!user) return;
+    const parsed = SafetyReportSchema.safeParse(req.body);
+    if (!parsed.success) return reply.code(400).send({ error: parsed.error.flatten() });
+    const report = { id: randomUUID(), userId: user.id, ...parsed.data, status: 'open', createdAt: new Date().toISOString() };
+    store.safetyReports.unshift(report);
+    return reply.code(201).send(report);
+  });
+
+  // Hybrid Voice Router (Sarvam IN + ElevenAgents US/UK, Burst OFF)
+  app.post('/api/voice/session', async (req, reply) => {
+    const user = requireUser(req, reply);
+    if (!user) return;
+    const body = z.object({ language: z.string().default('en-US') }).safeParse(req.body ?? {});
+    const res = voice.startSession(user, body.success ? body.data.language : 'en-US');
+    return res.allowed ? res : reply.code(403).send(res);
+  });
+
+  app.post('/api/voice/end', async (req, reply) => {
+    const user = requireUser(req, reply);
+    if (!user) return;
+    const body = z.object({ sessionId: z.string().uuid(), connectedSec: z.number().min(0).max(3600) }).safeParse(req.body);
+    if (!body.success) return reply.code(400).send({ error: body.error.flatten() });
+    const ended = await voice.endSession(body.data.sessionId, body.data.connectedSec);
+    if (!ended) return reply.code(404).send({ error: 'Active session not found' });
+    return ended;
+  });
+
+  // Master Scholars & 1:1 Non-Recorded Sessions
+  app.get('/api/scholars', async () => ({
+    scholars: Array.from(store.scholars.values()).filter((s) => s.approvalStatus === 'approved'),
+  }));
+
+  app.post('/api/scholars/apply', async (req, reply) => {
+    const user = requireUser(req, reply);
+    if (!user) return;
+    const body = z.object({
+      displayName: z.string().min(2).max(100),
+      bio: z.string().max(600),
+      disciplines: z.array(z.string()).min(1),
+      languages: z.array(z.string()).min(1),
+      experienceYears: z.number().min(0).max(70),
+      panNumber: z.string().min(10).max(10),
+      ndaAccepted: z.literal(true),
+    }).safeParse(req.body);
+    if (!body.success) return reply.code(400).send({ error: body.error.flatten() });
+    const panEncryptedHex = encryptField(body.data.panNumber).toString('hex');
+    const scholar = {
+      id: randomUUID(),
+      displayName: body.data.displayName,
+      bio: body.data.bio,
+      disciplines: body.data.disciplines,
+      languages: body.data.languages,
+      experienceYears: body.data.experienceYears,
+      sessionFeeInr: 5000,
+      sessionFeeUsd: 120,
+      avgRating: 0,
+      approvalStatus: 'submitted' as const,
+      panEncryptedHex,
+      ndaSignedAt: new Date().toISOString(),
+    };
+    store.scholars.set(scholar.id, scholar);
+    return reply.code(201).send({ id: scholar.id, approvalStatus: scholar.approvalStatus, ndaSignedAt: scholar.ndaSignedAt });
+  });
+
+  app.post('/api/sessions/book', async (req, reply) => {
+    const user = requireUser(req, reply);
+    if (!user) return;
+    const body = z.object({ scholarId: z.string().uuid(), note: z.string().max(400).optional() }).safeParse(req.body);
+    if (!body.success) return reply.code(400).send({ error: body.error.flatten() });
+    const scholar = store.scholars.get(body.data.scholarId);
+    if (!scholar || scholar.approvalStatus !== 'approved') return reply.code(404).send({ error: 'Scholar not found' });
+
+    const poaching = body.data.note ? detectPoachingAttempt(body.data.note) : false;
+    if (poaching) {
+      store.moderationEvents.unshift({ id: randomUUID(), userId: user.id, channel: 'session_1to1', category: 'poaching', actionTaken: 'flagged', createdAt: new Date().toISOString() });
+    }
+
+    const order = billing.createOrder(user, 'session_1to1', 'web_razorpay', 'INR');
+    await billing.captureOrder(order.id, `sess_${randomUUID().slice(0, 10)}`);
+
+    const gross = scholar.sessionFeeInr;
+    const scholarShare = Number((gross * 0.5).toFixed(2));
+    const platformShare = Number((gross - scholarShare).toFixed(2));
+    const session = {
+      id: randomUUID(),
+      userId: user.id,
+      scholarId: scholar.id,
+      grossInr: gross,
+      scholarEarningInr: scholarShare,
+      platformShareInr: platformShare,
+      holdUntil: new Date(Date.now() + 7 * 86400000).toISOString(),
+      isRecorded: false as const,
+      status: 'scheduled',
+    };
+    store.scholarSessions.push(session);
+    await budget.recordSpend('scholar_payouts', scholarShare);
+    return reply.code(201).send({ session, invoiceNumber: order.invoiceNumber, flaggedPoaching: poaching });
+  });
+
+  // Billing Orders & Idempotent Webhooks
+  app.post('/api/billing/order', async (req, reply) => {
+    const user = requireUser(req, reply);
+    if (!user) return;
+    const body = z.object({
+      itemType: z.enum(['starter_monthly', 'pro_monthly', 'pro_annual', 'session_1to1', 'private_circle_annual', 'blueprint_pdf']),
+      platform: z.enum(['web_razorpay', 'web_wire', 'ios_iap', 'android_iap']).default('web_razorpay'),
+      currency: z.enum(['INR', 'USD']).default('INR'),
+    }).safeParse(req.body);
+    if (!body.success) return reply.code(400).send({ error: body.error.flatten() });
+    try {
+      const order = billing.createOrder(user, body.data.itemType, body.data.platform, body.data.currency);
+      return reply.code(201).send(order);
+    } catch (err) {
+      return reply.code(403).send({ error: (err as Error).message });
+    }
+  });
+
+  app.post('/api/billing/mock-capture', async (req, reply) => {
+    if (ENV.billingMode === 'live') return reply.code(403).send({ error: 'Disabled in live billing mode' });
+    const body = z.object({ orderId: z.string().uuid(), gatewayRef: z.string().min(4) }).safeParse(req.body);
+    if (!body.success) return reply.code(400).send({ error: body.error.flatten() });
+    try {
+      return await billing.captureOrder(body.data.orderId, body.data.gatewayRef);
+    } catch (err) {
+      return reply.code(404).send({ error: (err as Error).message });
+    }
+  });
+
+  // DPDP Rights Portal
+  app.post('/api/dpdp/rights', async (req, reply) => {
+    const user = requireUser(req, reply);
+    if (!user) return;
+    const parsed = DpdpRightsRequestSchema.safeParse(req.body);
+    if (!parsed.success) return reply.code(400).send({ error: parsed.error.flatten() });
+    const item = {
+      id: randomUUID(),
+      userId: user.id,
+      requestType: parsed.data.requestType,
+      details: parsed.data.details,
+      slaDueAt: new Date(Date.now() + 90 * 86400000).toISOString(),
+      status: 'open',
+      createdAt: new Date().toISOString(),
+    };
+    store.dpdpRightsRequests.unshift(item);
+    return reply.code(201).send(item);
+  });
+
+  // Admin Command Center & Budget Watchdog
+  app.get('/api/admin/dashboard', async (req, reply) => {
+    const admin = requireAdmin(req, reply);
+    if (!admin) return;
+    return {
+      digest: budget.getMarginDigest(),
+      featureFlags: store.featureFlags,
+      budgetGuardrails: Array.from(store.budgetGuardrails.values()),
+      recentAlerts: store.budgetAlertLogs.slice(0, 10),
+      funnelCount: store.funnelEvents.length,
+      openSafetyReports: store.safetyReports.filter((r) => r.status === 'open').length,
+      moderationCount: store.moderationEvents.length,
+      dpdpRequestsOpen: store.dpdpRightsRequests.filter((r) => r.status === 'open').length,
+      activeElevenConcurrent: store.activeElevenConcurrent,
+    };
+  });
+
+  app.get('/api/admin/margin-digest', async () => budget.getMarginDigest());
+
+  app.patch('/api/admin/budget/:key', async (req, reply) => {
+    const admin = requireAdmin(req, reply);
+    if (!admin) return;
+    const key = BudgetCategorySchema.safeParse((req.params as { key: string }).key);
+    const body = z.object({ monthlyCapInr: z.number().positive() }).safeParse(req.body);
+    if (!key.success || !body.success) return reply.code(400).send({ error: 'Invalid input' });
+    const row = store.budgetGuardrails.get(key.data)!;
+    row.monthlyCapInr = body.data.monthlyCapInr;
+    store.auditLogs.push({ id: randomUUID(), adminId: admin.id, action: 'update_budget_cap', targetType: 'budget_guardrails', targetId: key.data, createdAt: new Date().toISOString() });
+    return row;
+  });
+
+  app.post('/api/admin/budget/test-alert', async (req, reply) => {
+    const admin = requireAdmin(req, reply);
+    if (!admin) return;
+    const body = z.object({ categoryKey: BudgetCategorySchema.default('ai_voice') }).safeParse(req.body ?? {});
+    const key = body.success ? body.data.categoryKey : 'ai_voice';
+    const payload = await budget.sendTestAlert(key);
+    return { ok: true, payload };
+  });
+
+  app.patch('/api/admin/config/:key', async (req, reply) => {
+    const admin = requireAdmin(req, reply);
+    if (!admin) return;
+    const key = (req.params as { key: string }).key as keyof typeof store.featureFlags;
+    const body = z.object({ enabled: z.boolean() }).safeParse(req.body);
+    if (!(key in store.featureFlags) || !body.success) return reply.code(400).send({ error: 'Invalid flag' });
+    store.featureFlags[key] = body.data.enabled;
+    store.auditLogs.push({ id: randomUUID(), adminId: admin.id, action: `toggle_${key}`, targetType: 'app_config', targetId: key, createdAt: new Date().toISOString() });
+    return { featureFlags: store.featureFlags };
+  });
+
+  return { app, store, budget, voice, ai, billing };
+}
