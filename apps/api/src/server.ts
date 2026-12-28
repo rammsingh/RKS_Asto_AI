@@ -24,6 +24,7 @@ import {
 } from '@rks/astrology';
 import { ENV } from './config.js';
 import { AppStore, type UserRecord } from './store.js';
+import { checkDbHealth } from './db/pool.js';
 import { BudgetGuardService } from './services/budgetGuard.js';
 import { HybridVoiceRouter } from './services/voiceRouter.js';
 import { AiChatService } from './services/aiService.js';
@@ -72,8 +73,13 @@ export function buildServer(existingStore?: AppStore) {
     return u;
   }
 
-  // Health & Public Config
+  // Health & Readiness Probes
   app.get('/health', async () => ({ status: 'ok', version: '3.0.0', zeroAds: true }));
+  app.get('/healthz', async () => ({ status: 'ok' }));
+  app.get('/readyz', async (_req, reply) => {
+    const db = await checkDbHealth();
+    return db.ok ? { status: 'ready', db } : reply.code(503).send({ status: 'degraded', db });
+  });
 
   app.get('/api/config/public', async () => ({
     brand: BRAND_CONFIG,
