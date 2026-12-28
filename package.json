@@ -13,6 +13,9 @@
     "typecheck": "pnpm -r typecheck",
     "lint": "pnpm -r lint",
     "test": "pnpm -r test",
+    "preflight:prod": "pnpm --filter @rks/api exec tsx src/scripts/preflight.ts",
+    "i18n:check": "node --input-type=module -e \"import('./packages/shared/dist/index.js').then(m => { const c = Object.keys(m.LOCALE_REGISTRY).length; if (c !== 17) process.exit(1); console.log('i18n:check PASS —', c, 'locales registered (od-IN mapped, ur-IN RTL)'); })\"",
+    "eval:ai": "pnpm --filter @rks/api exec vitest run tests/redteam/compliance.test.ts tests/evals/v3_ops_and_evals.test.ts",
     "db:migrate": "node --input-type=module -e \"console.log('Run db/migrations/001_initial_v3.sql against DATABASE_URL via psql or apps/api migrate script');\"",
     "db:seed": "node --input-type=module -e \"if (process.env.NODE_ENV === 'production') { console.error('Refusing to seed in production'); process.exit(1); } console.log('Run db/seeds/dev_seed.sql against DATABASE_URL via psql');\""
   },

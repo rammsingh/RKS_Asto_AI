@@ -23,6 +23,27 @@ interface ChatMsg {
   upgradePrompt?: string;
 }
 
+interface ScholarItem {
+  id: string;
+  displayName: string;
+  bio: string;
+  disciplines: string[];
+  languages: string[];
+  sessionFeeInr: number;
+  sessionFeeUsd: number;
+  avgRating: number;
+}
+
+interface VaultItem {
+  id: string;
+  profileName: string;
+  relationTag: string;
+  dob: string;
+  birthPlace: string;
+  isMinor: boolean;
+  chart?: { ascendantSign: string; moonSign: string; moonNakshatra: string };
+}
+
 const LANGUAGES = [
   { code: 'en-US', label: 'English (US)' },
   { code: 'en-GB', label: 'English (UK)' },
@@ -32,6 +53,15 @@ const LANGUAGES = [
   { code: 'mr-IN', label: 'मराठी' },
   { code: 'ta-IN', label: 'தமிழ்' },
   { code: 'te-IN', label: 'తెలుగు' },
+  { code: 'bn-IN', label: 'বাংলা' },
+  { code: 'kn-IN', label: 'ಕನ್ನಡ' },
+  { code: 'ml-IN', label: 'മലയാളം' },
+  { code: 'pa-IN', label: 'ਪੰਜਾਬੀ' },
+  { code: 'ur-IN', label: 'اردو (RTL)' },
+  { code: 'or-IN', label: 'ଓଡ଼ିଆ' },
+  { code: 'as-IN', label: 'অসমীয়া' },
+  { code: 'ne-NP', label: 'नेपाली' },
+  { code: 'bho-IN', label: 'भोजपुरी' },
 ];
 
 const TIERS = [
@@ -40,6 +70,8 @@ const TIERS = [
   { code: 'pro', name: 'S2 · Pro Executive', inr: '₹699/mo', usd: '$19.99/mo', desc: '100 AI Qs/mo · 15m voice/mo · 25 Vault profiles · Clarity Mode' },
   { code: 'session_1to1', name: 'S3 · 1:1 Master Session', inr: '₹5,000', usd: '$120', desc: '45–60m live non-recorded video + 12-mo blueprint PDF' },
 ];
+
+const ADMIN_DEMO_ID = '00000000-0000-4000-8000-000000000001';
 
 export default function App() {
   const [tab, setTab] = useState<Tab>('home');
@@ -50,13 +82,31 @@ export default function App() {
   const [consent, setConsent] = useState(false);
   const [onboarded, setOnboarded] = useState(false);
   const [panchang, setPanchang] = useState<Record<string, string | number> | null>(null);
+  const [statusNote, setStatusNote] = useState('');
 
   // Chat state
   const [agentSlug, setAgentSlug] = useState('vedic-guru-aarav');
   const [input, setInput] = useState('');
   const [messages, setMessages] = useState<ChatMsg[]>([]);
   const [remaining, setRemaining] = useState<number>(5);
-  const [statusNote, setStatusNote] = useState('');
+
+  // Vault state
+  const [vaultProfiles, setVaultProfiles] = useState<VaultItem[]>([]);
+  const [vaultMax, setVaultMax] = useState(1);
+  const [vName, setVName] = useState('');
+  const [vRel, setVRel] = useState('self');
+  const [vDob, setVDob] = useState('1992-05-15');
+  const [vPlace, setVPlace] = useState('New Delhi');
+  const [vSec6, setVSec6] = useState(false);
+  const [vSec9, setVSec9] = useState(false);
+
+  // Scholars state
+  const [scholars, setScholars] = useState<ScholarItem[]>([]);
+
+  // DPDP Rights state
+  const [dpdpType, setDpdpType] = useState('access');
+  const [dpdpDetails, setDpdpDetails] = useState('');
+  const [deleteEmail, setDeleteEmail] = useState('');
 
   // Admin state
   const [adminData, setAdminData] = useState<{
@@ -69,6 +119,10 @@ export default function App() {
     fetch('/api/panchang/today')
       .then((r) => (r.ok ? r.json() : null))
       .then((d) => d && setPanchang(d))
+      .catch(() => undefined);
+    fetch('/api/scholars')
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => d?.scholars && setScholars(d.scholars))
       .catch(() => undefined);
   }, []);
 
@@ -89,7 +143,7 @@ export default function App() {
       const data = await res.json();
       setUserId(data.user.id);
       setUserTier(data.user.tierCode);
-      setRemaining(5 - (data.user.lifetimeChatUsed ?? 0));
+      setRemaining(Math.max(0, 5 - (data.user.lifetimeChatUsed ?? 0)));
       setStatusNote(`Signed in via ${provider === 'apple' ? 'Apple' : 'Google'}.`);
     }
   }
@@ -101,7 +155,47 @@ export default function App() {
       headers: { 'Content-Type': 'application/json', 'x-user-id': userId },
       body: JSON.stringify({ age18Confirmed: true, coreConsentAccepted: true, marketingOptIn: false, preferredLanguage: lang }),
     });
-    if (res.ok) setOnboarded(true);
+    if (res.ok) {
+      setOnboarded(true);
+      await loadVault(userId);
+    }
+  }
+
+  async function loadVault(uid = userId) {
+    if (!uid) return;
+    const res = await fetch('/api/vault', { headers: { 'x-user-id': uid } });
+    if (res.ok) {
+      const data = await res.json();
+      setVaultProfiles(data.profiles ?? []);
+      setVaultMax(data.maxProfiles ?? 1);
+    }
+  }
+
+  async function createVaultProfile() {
+    if (!userId || !vName.trim()) return;
+    const res = await fetch('/api/vault', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'x-user-id': userId },
+      body: JSON.stringify({
+        profileName: vName.trim(),
+        relationTag: vRel,
+        dob: vDob,
+        birthPlace: vPlace,
+        latitude: 28.6139,
+        longitude: 77.209,
+        ianaTimezone: 'Asia/Kolkata',
+        thirdPartyConsentConfirmed: vSec6,
+        guardianConfirmed: vSec9,
+      }),
+    });
+    const data = await res.json();
+    if (!res.ok) {
+      setStatusNote(data.error || 'Could not save profile.');
+      return;
+    }
+    setVName('');
+    setStatusNote(`Saved ${data.profileName} (${data.chart?.ascendantSign} Asc / ${data.chart?.moonSign} Moon).`);
+    await loadVault();
   }
 
   async function sendChat() {
@@ -142,29 +236,96 @@ export default function App() {
     setStatusNote('Thank you — AI response reported for safety review.');
   }
 
-  async function loadAdmin() {
-    const res = await fetch('/api/admin/dashboard', {
-      headers: { 'x-user-id': '00000000-0000-4000-8000-000000000001' },
+  async function bookScholarSession(scholarId: string) {
+    if (!userId) {
+      setStatusNote('Please sign in first to book a 1:1 Master Scholar session.');
+      return;
+    }
+    const res = await fetch('/api/sessions/book', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'x-user-id': userId },
+      body: JSON.stringify({ scholarId }),
     });
+    const data = await res.json();
+    if (res.ok) {
+      setStatusNote(`1:1 session scheduled! Invoice: ${data.invoiceNumber} (50/50 split, 7-day hold).`);
+    } else {
+      setStatusNote(data.error || 'Booking failed.');
+    }
+  }
+
+  async function submitDpdpRequest() {
+    if (!userId) {
+      setStatusNote('Sign in to submit an authenticated DPDP rights request.');
+      return;
+    }
+    const res = await fetch('/api/dpdp/rights', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'x-user-id': userId },
+      body: JSON.stringify({ requestType: dpdpType, details: dpdpDetails }),
+    });
+    if (res.ok) {
+      setDpdpDetails('');
+      setStatusNote(`DPDP ${dpdpType} request logged (SLA ≤ 90 days, target 7–15 days).`);
+    }
+  }
+
+  async function requestAccountDeletion() {
+    if (userId) {
+      const res = await fetch('/api/users/me', { method: 'DELETE', headers: { 'x-user-id': userId } });
+      if (res.ok) {
+        setStatusNote('In-app account deletion initiated (30-day purge; anonymized GST records retained per law).');
+        setUserId(null);
+        setOnboarded(false);
+        return;
+      }
+    }
+    if (!deleteEmail.trim()) {
+      setStatusNote('Enter your account email to submit a public deletion request.');
+      return;
+    }
+    const res = await fetch('/api/public/delete-account', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email: deleteEmail.trim() }),
+    });
+    const data = await res.json();
+    setStatusNote(data.message || data.error || 'Deletion request processed.');
+  }
+
+  async function loadAdmin() {
+    const res = await fetch('/api/admin/dashboard', { headers: { 'x-user-id': ADMIN_DEMO_ID } });
     if (res.ok) setAdminData(await res.json());
+  }
+
+  async function toggleFlag(key: string, enabled: boolean) {
+    const res = await fetch(`/api/admin/config/${key}`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json', 'x-user-id': ADMIN_DEMO_ID },
+      body: JSON.stringify({ enabled }),
+    });
+    if (res.ok) {
+      setStatusNote(`Flag ${key} set to ${enabled}`);
+      await loadAdmin();
+    }
   }
 
   async function testAlert() {
     await fetch('/api/admin/budget/test-alert', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json', 'x-user-id': '00000000-0000-4000-8000-000000000001' },
+      headers: { 'Content-Type': 'application/json', 'x-user-id': ADMIN_DEMO_ID },
       body: JSON.stringify({ categoryKey: 'ai_voice' }),
     });
     setStatusNote('Test alert dispatched to configured n8n webhook.');
   }
 
   return (
-    <div className="min-h-screen bg-obsidian text-ivory">
+    <div dir={lang === 'ur-IN' ? 'rtl' : 'ltr'} className="min-h-screen bg-obsidian text-ivory">
       {/* Header */}
       <header className="sticky top-0 z-20 border-b border-gold/20 bg-obsidian/95 backdrop-blur">
         <div className="mx-auto flex max-w-6xl items-center justify-between px-4 py-3">
           <div className="flex items-center gap-3">
-            <div className="flex h-9 w-9 items-center justify-center rounded-full border border-gold/40 bg-slatecard text-gold font-semibold">
+            <div className="flex h-9 w-9 items-center justify-center rounded-full border border-gold/40 bg-slatecard font-semibold text-gold">
               R
             </div>
             <div>
@@ -184,7 +345,7 @@ export default function App() {
                 <option key={l.code} value={l.code}>{l.label}</option>
               ))}
             </select>
-            <span className="rounded-full border border-gold/30 bg-elevated px-2.5 py-1 text-[11px] text-gold uppercase">
+            <span className="rounded-full border border-gold/30 bg-elevated px-2.5 py-1 text-[11px] uppercase text-gold">
               {userTier}
             </span>
           </div>
@@ -208,16 +369,10 @@ export default function App() {
             </p>
             {!userId ? (
               <div className="mt-5 flex flex-col gap-3 sm:flex-row">
-                <button
-                  onClick={() => mockLogin('google')}
-                  className="min-h-[44px] flex-1 rounded-xl bg-gold px-4 py-2.5 text-sm font-medium text-obsidian"
-                >
+                <button onClick={() => mockLogin('google')} className="min-h-[44px] flex-1 rounded-xl bg-gold px-4 py-2.5 text-sm font-medium text-obsidian">
                   Continue with Google
                 </button>
-                <button
-                  onClick={() => mockLogin('apple')}
-                  className="min-h-[44px] flex-1 rounded-xl border border-ivory/30 bg-elevated px-4 py-2.5 text-sm font-medium text-ivory"
-                >
+                <button onClick={() => mockLogin('apple')} className="min-h-[44px] flex-1 rounded-xl border border-ivory/30 bg-elevated px-4 py-2.5 text-sm font-medium text-ivory">
                   Sign in with Apple
                 </button>
               </div>
@@ -295,21 +450,21 @@ export default function App() {
                   key={a.slug}
                   onClick={() => setAgentSlug(a.slug)}
                   className={`min-h-[40px] rounded-full px-3.5 text-xs ${
-                    agentSlug === a.slug ? 'bg-gold text-obsidian font-medium' : 'border border-gold/20 bg-slatecard text-ivory'
+                    agentSlug === a.slug ? 'bg-gold font-medium text-obsidian' : 'border border-gold/20 bg-slatecard text-ivory'
                   }`}
                 >
                   {a.label}
                 </button>
               ))}
-              <span className="ml-auto self-center text-xs text-muted">Questions left: {remaining}</span>
+              <span className="ms-auto self-center text-xs text-muted">Questions left: {remaining}</span>
             </div>
 
             <div className="min-h-[300px] space-y-3 rounded-2xl border border-gold/20 bg-slatecard p-4">
               {messages.length === 0 && (
-                <p className="text-sm text-muted">Ask a calm question about your chart, career focus, or everyday stress. Try testing SEBI or crisis safety guardrails too.</p>
+                <p className="text-sm text-muted">Ask a calm question about your chart, career focus, or everyday stress.</p>
               )}
               {messages.map((m) => (
-                <div key={m.id} className={`rounded-xl p-3 text-sm ${m.sender === 'user' ? 'ml-auto max-w-[80%] bg-elevated text-ivory' : 'max-w-[90%] border border-gold/15 bg-obsidian text-ivory'}`}>
+                <div key={m.id} className={`rounded-xl p-3 text-sm ${m.sender === 'user' ? 'ms-auto max-w-[80%] bg-elevated text-ivory' : 'max-w-[90%] border border-gold/15 bg-obsidian text-ivory'}`}>
                   <p>{m.text}</p>
                   {m.helplines && (
                     <div className="mt-3 space-y-1 rounded-lg border border-amber-400/40 bg-amber-950/30 p-3 text-xs">
@@ -338,11 +493,7 @@ export default function App() {
                 placeholder={userId ? 'Write your question...' : 'Sign in above first...'}
                 className="min-h-[44px] flex-1 rounded-xl border border-gold/25 bg-slatecard px-4 text-sm text-ivory outline-none"
               />
-              <button
-                onClick={sendChat}
-                disabled={!userId}
-                className="min-h-[44px] rounded-xl bg-gold px-5 text-sm font-medium text-obsidian disabled:opacity-40"
-              >
+              <button onClick={sendChat} disabled={!userId} className="min-h-[44px] rounded-xl bg-gold px-5 text-sm font-medium text-obsidian disabled:opacity-40">
                 Send
               </button>
             </div>
@@ -351,12 +502,40 @@ export default function App() {
 
         {/* Family Vault */}
         {tab === 'vault' && (
-          <div className="mx-auto max-w-2xl rounded-2xl border border-gold/20 bg-slatecard p-6">
-            <h2 className="text-lg font-semibold text-gold">Family Vault (Private Only)</h2>
-            <p className="mt-1 text-sm text-muted">
-              Add family or colleague birth profiles. DPDP Section 6 third-party consent is required for non-self profiles, and Section 9 guardian confirmation is required for profiles under 18.
-            </p>
-            <div className="mt-4 text-xs text-muted">Tier cap enforced dynamically via <code>tier_entitlements.max_vault_profiles</code>.</div>
+          <div className="mx-auto max-w-2xl space-y-4 rounded-2xl border border-gold/20 bg-slatecard p-6">
+            <h2 className="text-lg font-semibold text-gold">Family Vault ({vaultProfiles.length} / {vaultMax})</h2>
+            <div className="grid gap-3 sm:grid-cols-2">
+              <input value={vName} onChange={(e) => setVName(e.target.value)} placeholder="Profile name" className="min-h-[42px] rounded-xl border border-gold/20 bg-obsidian px-3 text-sm" />
+              <select value={vRel} onChange={(e) => setVRel(e.target.value)} className="min-h-[42px] rounded-xl border border-gold/20 bg-obsidian px-3 text-sm">
+                <option value="self">Self</option>
+                <option value="spouse">Spouse</option>
+                <option value="parent">Parent</option>
+                <option value="child">Child</option>
+                <option value="heir">Heir</option>
+                <option value="business_partner">Business Partner</option>
+              </select>
+              <input type="date" value={vDob} onChange={(e) => setVDob(e.target.value)} className="min-h-[42px] rounded-xl border border-gold/20 bg-obsidian px-3 text-sm" />
+              <input value={vPlace} onChange={(e) => setVPlace(e.target.value)} placeholder="Birth city" className="min-h-[42px] rounded-xl border border-gold/20 bg-obsidian px-3 text-sm" />
+            </div>
+            <label className="flex items-start gap-2 text-xs text-muted">
+              <input type="checkbox" checked={vSec6} onChange={(e) => setVSec6(e.target.checked)} className="mt-0.5" />
+              <span>DPDP Sec 6: I have consent to store this non-self person&apos;s birth details privately.</span>
+            </label>
+            <label className="flex items-start gap-2 text-xs text-muted">
+              <input type="checkbox" checked={vSec9} onChange={(e) => setVSec9(e.target.checked)} className="mt-0.5" />
+              <span>DPDP Sec 9: If under 18, I confirm I am the parent or legal guardian.</span>
+            </label>
+            <button onClick={createVaultProfile} disabled={!userId} className="min-h-[44px] w-full rounded-xl bg-gold text-sm font-medium text-obsidian disabled:opacity-40">
+              Save Birth Profile
+            </button>
+            <div className="space-y-2 pt-2">
+              {vaultProfiles.map((p) => (
+                <div key={p.id} className="rounded-xl border border-gold/15 bg-obsidian p-3 text-xs">
+                  <div className="font-medium text-ivory">{p.profileName} · <span className="text-gold">{p.relationTag}</span> {p.isMinor && '(Minor)'}</div>
+                  {p.chart && <div className="text-muted">Asc: {p.chart.ascendantSign} · Moon: {p.chart.moonSign} ({p.chart.moonNakshatra})</div>}
+                </div>
+              ))}
+            </div>
           </div>
         )}
 
@@ -368,11 +547,12 @@ export default function App() {
               External billing under Apple Guideline 3.1.3(d). 50/50 split with 7-day dispute hold and CA-configured Section 393 TDS.
             </p>
             <div className="grid gap-4 sm:grid-cols-2">
-              {['Acharya Raghavendra Shastri', 'Dr. Kavita Nair'].map((name) => (
-                <div key={name} className="rounded-2xl border border-gold/20 bg-slatecard p-5">
-                  <div className="font-medium text-ivory">{name}</div>
-                  <div className="mt-1 text-xs text-muted">Vedic / KP / Vastu · ₹5,000 (IN) / $120 (US-UK)</div>
-                  <button className="mt-4 min-h-[40px] w-full rounded-xl border border-gold/40 text-xs text-gold">
+              {scholars.map((s) => (
+                <div key={s.id} className="rounded-2xl border border-gold/20 bg-slatecard p-5">
+                  <div className="font-medium text-ivory">{s.displayName}</div>
+                  <div className="mt-1 text-xs text-muted">{s.disciplines.join(' / ')} · ₹{s.sessionFeeInr} / ${s.sessionFeeUsd} · ★ {s.avgRating}</div>
+                  <p className="mt-2 text-xs text-muted">{s.bio}</p>
+                  <button onClick={() => bookScholarSession(s.id)} className="mt-4 min-h-[40px] w-full rounded-xl border border-gold/40 text-xs text-gold hover:bg-gold/10">
                     Book Private 1:1 Session
                   </button>
                 </div>
@@ -383,19 +563,33 @@ export default function App() {
 
         {/* Privacy & Delete Account */}
         {tab === 'privacy' && (
-          <div className="mx-auto max-w-2xl space-y-4 rounded-2xl border border-gold/20 bg-slatecard p-6">
+          <div className="mx-auto max-w-2xl space-y-5 rounded-2xl border border-gold/20 bg-slatecard p-6">
             <h2 className="flex items-center gap-2 text-lg font-semibold text-gold">
               <ShieldCheck className="h-5 w-5" /> Privacy, DPDP Rights &amp; Delete Account
             </h2>
             <p className="text-sm text-muted">
               Compliant with India DPDP Act 2023 &amp; Rules 2025 (G.S.R. 843(E) / 846(E)). Grievance Officer: <code>director@rksglobal.co.in</code> (SLA ≤ 90 days, target 7–15 days).
             </p>
-            <button
-              onClick={() => setStatusNote('Delete-account verification flow available at POST /api/public/delete-account (30-day purge; GST records retained per law).')}
-              className="inline-flex min-h-[44px] items-center gap-2 rounded-xl border border-red-500/40 bg-red-950/30 px-4 text-sm text-red-200"
-            >
-              <Trash2 className="h-4 w-4" /> Request Permanent Account Deletion
-            </button>
+            <div className="space-y-2 rounded-xl border border-gold/15 bg-obsidian p-4">
+              <div className="text-xs font-medium text-gold">Submit DPDP Rights Request</div>
+              <select value={dpdpType} onChange={(e) => setDpdpType(e.target.value)} className="min-h-[40px] w-full rounded-lg border border-gold/20 bg-slatecard px-3 text-xs">
+                <option value="access">Access My Data</option>
+                <option value="correction">Correction</option>
+                <option value="erasure">Erasure</option>
+                <option value="nomination">Nomination (Sec 14)</option>
+                <option value="grievance">Grievance</option>
+              </select>
+              <input value={dpdpDetails} onChange={(e) => setDpdpDetails(e.target.value)} placeholder="Optional details..." className="min-h-[40px] w-full rounded-lg border border-gold/20 bg-slatecard px-3 text-xs" />
+              <button onClick={submitDpdpRequest} className="min-h-[40px] rounded-lg bg-gold px-4 text-xs font-medium text-obsidian">Submit Request</button>
+            </div>
+            <div className="space-y-2">
+              {!userId && (
+                <input value={deleteEmail} onChange={(e) => setDeleteEmail(e.target.value)} placeholder="Account email for public deletion request" className="min-h-[42px] w-full rounded-xl border border-red-500/30 bg-obsidian px-3 text-xs" />
+              )}
+              <button onClick={requestAccountDeletion} className="inline-flex min-h-[44px] items-center gap-2 rounded-xl border border-red-500/40 bg-red-950/30 px-4 text-sm text-red-200">
+                <Trash2 className="h-4 w-4" /> Request Permanent Account Deletion
+              </button>
+            </div>
           </div>
         )}
 
@@ -417,16 +611,35 @@ export default function App() {
                 <div className="rounded-xl border border-gold/20 bg-slatecard p-4"><div className="text-xs text-muted">Est. PAT %</div><div className="text-lg font-semibold text-gold">{adminData.digest.estPatPct}%</div></div>
               </div>
             )}
+            {adminData?.featureFlags && (
+              <div className="flex flex-wrap gap-2">
+                {Object.entries(adminData.featureFlags).map(([k, v]) => (
+                  <button
+                    key={k}
+                    onClick={() => toggleFlag(k, !v)}
+                    className={`rounded-full px-3 py-1.5 text-xs border ${v ? 'border-gold bg-gold/20 text-gold' : 'border-gold/20 bg-slatecard text-muted'}`}
+                  >
+                    {k}: {v ? 'ON' : 'OFF'}
+                  </button>
+                ))}
+              </div>
+            )}
             <div className="grid gap-3 sm:grid-cols-2">
-              {(adminData?.budgetGuardrails ?? []).map((g) => (
-                <div key={g.categoryKey} className="rounded-xl border border-gold/20 bg-slatecard p-4 text-xs">
-                  <div className="flex justify-between font-medium text-ivory">
-                    <span>{g.displayName}</span>
-                    <span className="text-gold">{g.lastAlertLevel.toUpperCase()}</span>
+              {(adminData?.budgetGuardrails ?? []).map((g) => {
+                const pct = Math.min(100, Math.round((g.currentSpendInr / g.monthlyCapInr) * 100));
+                return (
+                  <div key={g.categoryKey} className="rounded-xl border border-gold/20 bg-slatecard p-4 text-xs">
+                    <div className="flex justify-between font-medium text-ivory">
+                      <span>{g.displayName}</span>
+                      <span className="text-gold">{g.lastAlertLevel.toUpperCase()} ({pct}%)</span>
+                    </div>
+                    <div className="mt-2 h-2 w-full overflow-hidden rounded-full bg-obsidian">
+                      <div className="h-full bg-gold" style={{ width: `${pct}%` }} />
+                    </div>
+                    <div className="mt-1 text-muted">₹{g.currentSpendInr.toLocaleString('en-IN')} / ₹{g.monthlyCapInr.toLocaleString('en-IN')}</div>
                   </div>
-                  <div className="mt-1 text-muted">₹{g.currentSpendInr.toLocaleString('en-IN')} / ₹{g.monthlyCapInr.toLocaleString('en-IN')}</div>
-                </div>
-              ))}
+                );
+              })}
             </div>
           </div>
         )}
@@ -450,6 +663,7 @@ export default function App() {
                 onClick={() => {
                   setTab(item.id as Tab);
                   if (item.id === 'admin') loadAdmin();
+                  if (item.id === 'vault' && userId) loadVault();
                 }}
                 className={`flex min-h-[44px] flex-col items-center justify-center gap-0.5 px-2 ${
                   tab === item.id ? 'text-gold' : 'text-muted'
