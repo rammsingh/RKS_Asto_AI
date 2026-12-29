@@ -159,7 +159,7 @@ const PLANS = [
     features: [
       'Everything included in Starter Voice',
       'Extended 1-to-1 AI Voice calling monthly',
-      'All 4 AI guides (Aarav, Dev, Saathi, Meera)',
+      'All 200 specialized AI guides across 16 fields',
       'Unlimited-feel access to 25 Family profiles',
       'Full 2027 yearly guidance & reminders',
       'Bookmark favorite human experts',
