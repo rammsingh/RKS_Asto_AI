@@ -208,6 +208,7 @@ export default function App() {
   const [input, setInput] = useState('');
   const [messages, setMessages] = useState<ChatMsg[]>([]);
   const [remaining, setRemaining] = useState<number>(5);
+  const [showUpgradeModal, setShowUpgradeModal] = useState(false);
 
   // Family vault state
   const [vaultProfiles, setVaultProfiles] = useState<VaultItem[]>([]);
@@ -418,6 +419,10 @@ export default function App() {
 
   async function sendChat() {
     if (!input.trim() || !userId) return;
+    if (remaining <= 0) {
+      setShowUpgradeModal(true);
+      return;
+    }
     const text = input.trim();
     setInput('');
     setMessages((m) => [...m, { id: crypto.randomUUID(), sender: 'user', text }]);
@@ -428,10 +433,12 @@ export default function App() {
     });
     const data = await res.json();
     if (!res.ok) {
+      if (res.status === 402 || res.status === 429) setShowUpgradeModal(true);
       notify(data.error || 'Could not send message.');
       return;
     }
     setRemaining(data.remainingMessages);
+    if (data.remainingMessages === 0) setShowUpgradeModal(true);
     setMessages((m) => [...m, { id: data.messageId, sender: data.sender, text: data.text, helplines: data.helplines }]);
   }
 
@@ -1471,7 +1478,7 @@ export default function App() {
                       : 'Free questions used — upgrade to continue chatting'}
                   </span>
                   <button
-                    onClick={() => setTab('pricing')}
+                    onClick={() => setShowUpgradeModal(true)}
                     className="rounded-lg bg-white/20 px-2.5 py-1 text-[11px] font-semibold text-white hover:bg-white/30"
                   >
                     View Plans →
@@ -1874,6 +1881,70 @@ export default function App() {
           </div>
         )}
       </main>
+
+      {/* Calm, Honest Upgrade Modal (shown when free questions end or user clicks View Plans) */}
+      {showUpgradeModal && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/45 p-4 backdrop-blur-[2px]">
+          <div className="relative w-full max-w-md rounded-3xl border border-gold/25 bg-white p-6 text-center shadow-2xl">
+            <button
+              onClick={() => setShowUpgradeModal(false)}
+              aria-label="Close"
+              className="absolute right-4 top-4 flex h-8 w-8 items-center justify-center rounded-full bg-obsidian text-sm font-bold text-muted hover:text-ivory"
+            >
+              ×
+            </button>
+
+            <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-gradient-to-br from-[#0E64C8] to-[#0A4E9E] text-white shadow-md">
+              <Sparkles className="h-8 w-8" />
+            </div>
+
+            <h2 className="mt-4 text-2xl font-bold text-gold">Enjoyed Your Free Chat?</h2>
+            <p className="mt-1 text-sm font-medium text-ivory">Continue Your Calm Guidance</p>
+            <p className="mt-1 text-xs text-muted">
+              Unlock more monthly AI questions, 1-to-1 voice conversation in all languages, and private family profiles — completely ad-free.
+            </p>
+
+            <div className="mt-5 grid gap-2.5 text-left sm:grid-cols-2">
+              <div className="rounded-2xl border border-gold/20 bg-obsidian p-3.5">
+                <div className="text-[11px] font-semibold text-gold">Starter Plan</div>
+                <div className="mt-1 text-lg font-bold text-ivory">
+                  {currency === 'INR' ? '₹199/mo' : '$4.99/mo'}
+                </div>
+                <div className="mt-0.5 text-[11px] text-muted">40 AI Qs/mo · 3 family profiles</div>
+              </div>
+              <div className="rounded-2xl border border-gold bg-elevated p-3.5">
+                <div className="text-[11px] font-semibold text-gold">Pro Plan · Popular</div>
+                <div className="mt-1 text-lg font-bold text-ivory">
+                  {currency === 'INR' ? '₹699/mo' : '$19.99/mo'}
+                </div>
+                <div className="mt-0.5 text-[11px] text-muted">100 AI Qs/mo · 1-to-1 voice</div>
+              </div>
+            </div>
+
+            <button
+              onClick={() => {
+                setShowUpgradeModal(false);
+                setTab('pricing');
+              }}
+              className="mt-5 min-h-[46px] w-full rounded-2xl bg-gold text-sm font-semibold text-white shadow-sm hover:bg-gold-dark"
+            >
+              View Plans &amp; Continue →
+            </button>
+            <button
+              onClick={() => {
+                setShowUpgradeModal(false);
+                setTab('scholars');
+              }}
+              className="mt-2.5 w-full text-xs font-semibold text-gold hover:underline"
+            >
+              Or Talk to a Premium Human Astrologer →
+            </button>
+            <p className="mt-3 text-[10px] text-muted">
+              Transparent pricing · Cancel anytime · Zero ads
+            </p>
+          </div>
+        </div>
+      )}
 
       {/* Bottom Safe-Area Navigation */}
       <nav className="fixed bottom-0 left-0 right-0 border-t border-gold/20 bg-obsidian/95 backdrop-blur">
