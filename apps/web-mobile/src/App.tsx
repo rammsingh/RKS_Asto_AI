@@ -1193,29 +1193,87 @@ export default function App() {
               </span>
             </div>
 
-            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-              {PLANS.map((p) => (
-                <div key={p.code} className="flex flex-col justify-between rounded-2xl border border-gold/20 bg-slatecard p-5 shadow-sm transition hover:border-gold">
-                  <div>
-                    <div className="text-xs font-semibold text-gold">{p.name}</div>
-                    <div className="mt-2 text-2xl font-bold text-ivory">{currency === 'INR' ? p.inr : p.usd}</div>
-                    <p className="mt-2 text-xs leading-relaxed text-muted">{p.desc}</p>
-                  </div>
-                  <button
-                    onClick={() => {
-                      if (!userId && p.code !== 'free') {
-                        setAuthSubMode('register');
-                        setTab('auth');
-                        return;
-                      }
-                      setTab(p.code === 'session_1to1' ? 'scholars' : 'chat');
-                    }}
-                    className="mt-5 min-h-[42px] w-full rounded-xl border border-gold/30 text-xs font-semibold text-gold transition hover:bg-gold hover:text-white"
-                  >
-                    {p.code === 'session_1to1' ? 'Choose an Expert' : 'Get Started'}
-                  </button>
+            {/* Clean Current Plan & Balance Summary Card (Varta-inspired, transparent v3.0 plans) */}
+            <div className="flex flex-wrap items-center justify-between gap-4 rounded-3xl bg-gradient-to-br from-[#0E64C8] to-[#0A4E9E] p-6 text-white shadow-sm">
+              <div>
+                <div className="text-xs font-medium text-white/80">Active Plan &amp; Available Quota</div>
+                <div className="mt-1 text-2xl font-bold capitalize">
+                  {userTier === 'free' ? 'Free Start' : userTier === 'starter' ? 'Starter Plan' : userTier === 'pro' ? 'Pro Plan' : userTier.replace(/_/g, ' ')}
                 </div>
-              ))}
+                <div className="mt-1 text-xs text-white/90">
+                  {remaining} AI {remaining === 1 ? 'question' : 'questions'} available · {vaultProfiles.length} / {vaultMax} Family Circle profiles
+                </div>
+              </div>
+              <div className="flex flex-wrap gap-2">
+                <button
+                  onClick={() => setTab('account')}
+                  className="rounded-xl border border-white/35 bg-white/10 px-4 py-2 text-xs font-semibold text-white hover:bg-white/20"
+                >
+                  Account &amp; History
+                </button>
+                <button
+                  onClick={() => setTab('scholars')}
+                  className="rounded-xl bg-white px-4 py-2 text-xs font-semibold text-gold shadow-sm hover:bg-obsidian"
+                >
+                  Book 1-to-1 Expert
+                </button>
+              </div>
+            </div>
+
+            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+              {PLANS.map((p) => {
+                const isPopular = p.code === 'pro';
+                return (
+                  <div
+                    key={p.code}
+                    className={`relative flex flex-col justify-between rounded-2xl border p-5 shadow-sm transition hover:border-gold ${
+                      isPopular ? 'border-gold bg-elevated ring-2 ring-gold/20' : 'border-gold/20 bg-slatecard'
+                    }`}
+                  >
+                    {isPopular && (
+                      <span className="absolute -top-2.5 right-4 rounded-full bg-gold px-2.5 py-0.5 text-[10px] font-bold text-white shadow-sm">
+                        Most Popular
+                      </span>
+                    )}
+                    <div>
+                      <div className="text-xs font-semibold text-gold">{p.name}</div>
+                      <div className="mt-2 text-2xl font-bold text-ivory">{currency === 'INR' ? p.inr : p.usd}</div>
+                      <p className="mt-2 text-xs leading-relaxed text-muted">{p.desc}</p>
+                    </div>
+                    <button
+                      onClick={() => {
+                        if (!userId && p.code !== 'free') {
+                          setAuthSubMode('register');
+                          setTab('auth');
+                          return;
+                        }
+                        setTab(p.code === 'session_1to1' ? 'scholars' : 'chat');
+                      }}
+                      className={`mt-5 min-h-[42px] w-full rounded-xl text-xs font-semibold transition ${
+                        isPopular
+                          ? 'bg-gold text-white hover:bg-gold-dark'
+                          : 'border border-gold/30 text-gold hover:bg-gold hover:text-white'
+                      }`}
+                    >
+                      {p.code === 'session_1to1' ? 'Choose an Expert' : 'Get Started'}
+                    </button>
+                  </div>
+                );
+              })}
+            </div>
+
+            {/* Clean Support & Help Strip */}
+            <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-gold/20 bg-elevated p-4 text-xs">
+              <div>
+                <div className="font-semibold text-ivory">Need help choosing a plan or checking a booking?</div>
+                <div className="text-muted">Our support team is happy to help — transparent pricing, zero hidden fees, cancel anytime.</div>
+              </div>
+              <button
+                onClick={() => setTab('account')}
+                className="rounded-xl bg-gold px-4 py-2 font-semibold text-white hover:bg-gold-dark"
+              >
+                Open Support →
+              </button>
             </div>
 
             <p className="text-center text-xs text-muted">
