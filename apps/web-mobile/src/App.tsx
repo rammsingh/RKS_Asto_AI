@@ -18,9 +18,12 @@ import {
   Lock,
   LogIn,
   CreditCard,
+  CalendarDays,
 } from 'lucide-react';
+import { VedicHub, type HubSection } from './components/VedicHub';
+import { RASHIFAL_2027 } from './data/vedicHubData';
 
-type Tab = 'home' | 'chat' | 'vault' | 'scholars' | 'pricing' | 'account' | 'admin' | 'auth';
+type Tab = 'home' | 'calendar' | 'chat' | 'vault' | 'scholars' | 'pricing' | 'account' | 'admin' | 'auth';
 type ViewMode = 'member' | 'scholar' | 'concierge' | 'ops' | 'admin';
 
 interface ChatMsg {
@@ -180,7 +183,7 @@ export default function App() {
   const [panchang, setPanchang] = useState<Record<string, string | number> | null>(null);
   const [scholars, setScholars] = useState<ScholarItem[]>([]);
   const [selectedRashi, setSelectedRashi] = useState(RASHI_LIST[0].id);
-  const [rashiPeriod, setRashiPeriod] = useState<'today' | 'weekly' | 'monthly'>('today');
+  const [rashiPeriod, setRashiPeriod] = useState<'today' | 'weekly' | 'monthly' | '2027'>('today');
   const [quickName, setQuickName] = useState('');
   const [quickDob, setQuickDob] = useState('1995-05-15');
   const [quickTob, setQuickTob] = useState('09:30');
@@ -189,6 +192,7 @@ export default function App() {
   const [expertDiscipline, setExpertDiscipline] = useState('All');
   const [expertLang, setExpertLang] = useState('All');
   const [expertSort, setExpertSort] = useState<'rating' | 'experience' | 'price'>('rating');
+  const [hubSection, setHubSection] = useState<HubSection>('calendar');
 
   // Chat state
   const [agentSlug, setAgentSlug] = useState('vedic-guru-aarav');
@@ -541,6 +545,7 @@ export default function App() {
 
   const navItems: Array<{ id: Tab; label: string; icon: typeof Sparkles }> = [
     { id: 'home', label: 'Home', icon: Sparkles },
+    { id: 'calendar', label: 'Hub', icon: CalendarDays },
     { id: 'chat', label: 'Ask AI', icon: MessageSquare },
     { id: 'vault', label: 'Family', icon: Users },
     { id: 'scholars', label: 'Experts', icon: Phone },
@@ -828,18 +833,18 @@ export default function App() {
             {/* Quick Tools Grid */}
             <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
               {[
-                { label: 'Free Kundli', sub: 'Instant Birth Chart', target: 'vault' as Tab, icon: Sparkles },
-                { label: 'Kundli Matching', sub: '36-Point Harmony', target: 'vault' as Tab, icon: HeartHandshake },
-                { label: 'Daily Panchang', sub: 'Tithi & Nakshatra', target: 'home' as Tab, icon: Globe },
-                { label: 'Today’s Rashifal', sub: '12 Moon Signs', target: 'home' as Tab, icon: Eye },
-                { label: 'Ask AI Guide', sub: '1-to-1 Voice & Chat', target: 'chat' as Tab, icon: MessageSquare },
-                { label: 'Live Experts', sub: '1-to-1 Voice Call', target: 'scholars' as Tab, icon: Phone },
+                { label: 'Free Kundli', sub: 'Instant Birth Chart', action: () => { setHubSection('kundli'); setTab('calendar'); }, icon: Sparkles },
+                { label: 'Kundli Matching', sub: '36-Point Harmony', action: () => { setHubSection('matching'); setTab('calendar'); }, icon: HeartHandshake },
+                { label: '2027 Calendar', sub: 'Festivals & Vrat', action: () => { setHubSection('calendar'); setTab('calendar'); }, icon: CalendarDays },
+                { label: 'Lal Kitab / Upay', sub: 'Simple Practices', action: () => { setHubSection('lalkitab'); setTab('calendar'); }, icon: Eye },
+                { label: 'Ask AI Guide', sub: '1-to-1 Voice & Chat', action: () => setTab('chat'), icon: MessageSquare },
+                { label: 'Live Experts', sub: '1-to-1 Voice Call', action: () => setTab('scholars'), icon: Phone },
               ].map((tool) => {
                 const Icon = tool.icon;
                 return (
                   <button
                     key={tool.label}
-                    onClick={() => setTab(tool.target)}
+                    onClick={tool.action}
                     className="flex flex-col items-center rounded-2xl border border-gold/20 bg-slatecard p-4 text-center shadow-sm transition hover:border-gold hover:bg-elevated"
                   >
                     <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-elevated text-gold">
@@ -854,8 +859,16 @@ export default function App() {
 
             {panchang && (
               <div className="rounded-3xl border border-gold/20 bg-slatecard p-6 shadow-sm">
-                <div className="flex items-center gap-2 text-xs font-medium uppercase tracking-wider text-gold">
-                  <Sparkles className="h-4 w-4" /> Today&apos;s Panchang
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="flex items-center gap-2 text-xs font-medium uppercase tracking-wider text-gold">
+                    <Sparkles className="h-4 w-4" /> Today&apos;s Panchang
+                  </div>
+                  <button
+                    onClick={() => { setHubSection('panchang'); setTab('calendar'); }}
+                    className="text-xs font-semibold text-gold hover:underline"
+                  >
+                    Open Panchang &amp; 2027 Hub →
+                  </button>
                 </div>
                 <div className="mt-4 grid grid-cols-2 gap-4 sm:grid-cols-4">
                   <div className="rounded-xl bg-obsidian p-3"><div className="text-xs text-muted">Tithi</div><div className="mt-1 text-sm font-medium">{panchang.paksha} · {panchang.tithiNumber}</div></div>
@@ -874,7 +887,7 @@ export default function App() {
                   <p className="text-xs text-muted">Calm, practical guidance for every Moon sign</p>
                 </div>
                 <div className="flex rounded-xl bg-obsidian p-1 text-xs">
-                  {(['today', 'weekly', 'monthly'] as const).map((p) => (
+                  {(['today', 'weekly', 'monthly', '2027'] as const).map((p) => (
                     <button
                       key={p}
                       onClick={() => setRashiPeriod(p)}
@@ -882,7 +895,7 @@ export default function App() {
                         rashiPeriod === p ? 'bg-gold text-white' : 'text-muted hover:text-ivory'
                       }`}
                     >
-                      {p}
+                      {p === '2027' ? '2027 Yearly' : p}
                     </button>
                   ))}
                 </div>
@@ -905,14 +918,16 @@ export default function App() {
               </div>
               {(() => {
                 const active = RASHI_LIST.find((x) => x.id === selectedRashi) ?? RASHI_LIST[0];
-                const prefix = rashiPeriod === 'today' ? 'Today' : rashiPeriod === 'weekly' ? 'This Week' : 'This Month';
+                const y27 = RASHIFAL_2027.find((x) => x.id === selectedRashi) ?? RASHIFAL_2027[0];
+                const isYearly = rashiPeriod === '2027';
+                const prefix = rashiPeriod === 'today' ? 'Today' : rashiPeriod === 'weekly' ? 'This Week' : rashiPeriod === 'monthly' ? 'This Month' : `2027 Yearly · ${y27.theme}`;
                 return (
                   <div className="mt-4 space-y-3 rounded-2xl border border-gold/15 bg-elevated p-5 text-sm">
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <div className="font-bold text-gold">{active.en} ({active.hi}) — {prefix}</div>
                       <button
                         onClick={() => {
-                          setInput(`Share ${rashiPeriod} calm guidance for my ${active.en} Moon sign.`);
+                          setInput(`Share ${isYearly ? '2027 yearly' : rashiPeriod} calm guidance for my ${active.en} Moon sign.`);
                           setTab('chat');
                         }}
                         className="rounded-lg bg-gold px-3 py-1 text-[11px] font-semibold text-white hover:bg-gold-dark"
@@ -920,17 +935,19 @@ export default function App() {
                         Ask AI About {active.en} →
                       </button>
                     </div>
-                    <p className="text-xs leading-relaxed text-ivory">{active.tip}</p>
+                    <p className="text-xs leading-relaxed text-ivory">{isYearly ? y27.overview : active.tip}</p>
                     <div className="grid gap-2.5 sm:grid-cols-3">
-                      <div className="rounded-xl bg-white p-3 text-xs"><div className="font-semibold text-gold">Career &amp; Work</div><p className="mt-1 text-muted">{active.career}</p></div>
-                      <div className="rounded-xl bg-white p-3 text-xs"><div className="font-semibold text-gold">Family &amp; Harmony</div><p className="mt-1 text-muted">{active.family}</p></div>
-                      <div className="rounded-xl bg-white p-3 text-xs"><div className="font-semibold text-gold">Focus &amp; Energy</div><p className="mt-1 text-muted">{active.energy}</p></div>
+                      <div className="rounded-xl bg-white p-3 text-xs"><div className="font-semibold text-gold">Career &amp; Work</div><p className="mt-1 text-muted">{isYearly ? y27.career : active.career}</p></div>
+                      <div className="rounded-xl bg-white p-3 text-xs"><div className="font-semibold text-gold">Family &amp; Harmony</div><p className="mt-1 text-muted">{isYearly ? y27.family : active.family}</p></div>
+                      <div className="rounded-xl bg-white p-3 text-xs"><div className="font-semibold text-gold">{isYearly ? 'Mindset & Rhythm' : 'Focus & Energy'}</div><p className="mt-1 text-muted">{isYearly ? y27.mindset : active.energy}</p></div>
                     </div>
-                    <div className="flex flex-wrap gap-2 text-[11px]">
-                      <span className="rounded-full bg-white px-3 py-1 text-ivory"><strong>Lucky Number:</strong> {active.num}</span>
-                      <span className="rounded-full bg-white px-3 py-1 text-ivory"><strong>Lucky Color:</strong> {active.color}</span>
-                      <span className="rounded-full bg-white px-3 py-1 text-ivory"><strong>Best Window:</strong> {active.time}</span>
-                    </div>
+                    {!isYearly && (
+                      <div className="flex flex-wrap gap-2 text-[11px]">
+                        <span className="rounded-full bg-white px-3 py-1 text-ivory"><strong>Lucky Number:</strong> {active.num}</span>
+                        <span className="rounded-full bg-white px-3 py-1 text-ivory"><strong>Lucky Color:</strong> {active.color}</span>
+                        <span className="rounded-full bg-white px-3 py-1 text-ivory"><strong>Best Window:</strong> {active.time}</span>
+                      </div>
+                    )}
                   </div>
                 );
               })()}
@@ -976,6 +993,31 @@ export default function App() {
               <div><div className="font-semibold text-gold">Verified Experts</div><div className="text-[11px] text-muted">Calm, honest guidance</div></div>
             </div>
           </div>
+        )}
+
+        {/* VEDIC HUB: Free Kundli, Matching, Panchang, 2027 Calendar, Festivals, Gochar, Rashis, Lal Kitab, Calculators */}
+        {tab === 'calendar' && (
+          <VedicHub
+            initialSection={hubSection}
+            panchang={panchang}
+            onAskAi={(prompt) => {
+              setInput(prompt);
+              setTab('chat');
+            }}
+            onSaveToVault={(name, dob, place) => {
+              setVName(name);
+              setVDob(dob);
+              setVPlace(place);
+              if (!userId) {
+                setAuthSubMode('register');
+                setTab('auth');
+                notify('Sign in quickly with Google to save this chart to your Family Circle.');
+              } else {
+                setTab('vault');
+                loadVault();
+              }
+            }}
+          />
         )}
 
         {/* DEDICATED PRICING PAGE */}
