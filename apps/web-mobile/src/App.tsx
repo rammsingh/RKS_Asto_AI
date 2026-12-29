@@ -107,6 +107,21 @@ const PLANS = [
   { code: 'session_1to1', name: '1-to-1 Live Session', inr: '₹5,000', usd: '$120', desc: '45–60 min private 1-to-1 voice conversation in all languages + 12-month guide' },
 ];
 
+const RASHI_LIST = [
+  { id: 'aries', en: 'Aries', hi: 'मेष', tip: 'Channel your natural initiative into one clear priority today; calm pacing brings stronger results.' },
+  { id: 'taurus', en: 'Taurus', hi: 'वृषभ', tip: 'Steady planning pays off today. Take a short pause before major commitments and trust practical facts.' },
+  { id: 'gemini', en: 'Gemini', hi: 'मिथुन', tip: 'Meaningful conversations open fresh perspectives. Keep communication crisp and listen actively.' },
+  { id: 'cancer', en: 'Cancer', hi: 'कर्क', tip: 'Home and family harmony take center stage. A kind check-in with a loved one lifts your mood.' },
+  { id: 'leo', en: 'Leo', hi: 'सिंह', tip: 'Lead with warmth and clarity. Collaborative discussions move smoothly when you invite input.' },
+  { id: 'virgo', en: 'Virgo', hi: 'कन्या', tip: 'Organizing one pending task clears mental space. Avoid over-analyzing small details today.' },
+  { id: 'libra', en: 'Libra', hi: 'तुला', tip: 'Balance focus with rest. Honest, gentle conversations strengthen both work and personal trust.' },
+  { id: 'scorpio', en: 'Scorpio', hi: 'वृश्चिक', tip: 'Deep focus supports research and problem-solving. Let go of minor distractions calmly.' },
+  { id: 'sagittarius', en: 'Sagittarius', hi: 'धनु', tip: 'Optimism and curiosity guide your day. Explore a new skill or plan an upcoming milestone.' },
+  { id: 'capricorn', en: 'Capricorn', hi: 'मकर', tip: 'Consistent effort builds lasting momentum. Celebrate small wins alongside long-term goals.' },
+  { id: 'aquarius', en: 'Aquarius', hi: 'कुंभ', tip: 'Creative thinking shines today. Share practical ideas with trusted colleagues or mentors.' },
+  { id: 'pisces', en: 'Pisces', hi: 'मीन', tip: 'Quiet reflection restores clarity. Protect calm personal time and keep boundaries gentle.' },
+];
+
 const ADMIN_DEMO_ID = '00000000-0000-4000-8000-000000000001';
 
 function detectLocalCountry(): 'IN' | 'GLOBAL' {
@@ -145,6 +160,7 @@ export default function App() {
   // Public content
   const [panchang, setPanchang] = useState<Record<string, string | number> | null>(null);
   const [scholars, setScholars] = useState<ScholarItem[]>([]);
+  const [selectedRashi, setSelectedRashi] = useState(RASHI_LIST[0].id);
 
   // Chat state
   const [agentSlug, setAgentSlug] = useState('vedic-guru-aarav');
@@ -639,8 +655,35 @@ export default function App() {
         {/* HOME */}
         {tab === 'home' && (
           <div className="space-y-6">
+            {/* Quick Tools Grid (AstroSage-inspired, clean & ad-free) */}
+            <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
+              {[
+                { label: 'Free Kundli', sub: 'Instant Birth Chart', target: 'vault' as Tab, icon: Sparkles },
+                { label: 'Kundli Matching', sub: '36-Point Harmony', target: 'vault' as Tab, icon: HeartHandshake },
+                { label: 'Daily Panchang', sub: 'Tithi & Nakshatra', target: 'home' as Tab, icon: Globe },
+                { label: 'Today’s Rashifal', sub: '12 Moon Signs', target: 'home' as Tab, icon: Eye },
+                { label: 'Ask AI Guide', sub: '1-to-1 Voice & Chat', target: 'chat' as Tab, icon: MessageSquare },
+                { label: 'Live Experts', sub: '1-to-1 Voice Call', target: 'scholars' as Tab, icon: Phone },
+              ].map((tool) => {
+                const Icon = tool.icon;
+                return (
+                  <button
+                    key={tool.label}
+                    onClick={() => setTab(tool.target)}
+                    className="flex flex-col items-center rounded-2xl border border-gold/20 bg-slatecard p-4 text-center shadow-sm transition hover:border-gold hover:bg-elevated"
+                  >
+                    <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-elevated text-gold">
+                      <Icon className="h-5 w-5" />
+                    </div>
+                    <div className="mt-2.5 text-xs font-semibold text-ivory">{tool.label}</div>
+                    <div className="mt-0.5 text-[10px] text-muted">{tool.sub}</div>
+                  </button>
+                );
+              })}
+            </div>
+
             {panchang && (
-              <div className="rounded-3xl border border-gold/20 bg-slatecard p-6">
+              <div className="rounded-3xl border border-gold/20 bg-slatecard p-6 shadow-sm">
                 <div className="flex items-center gap-2 text-xs font-medium uppercase tracking-wider text-gold">
                   <Sparkles className="h-4 w-4" /> Today&apos;s Panchang
                 </div>
@@ -652,6 +695,39 @@ export default function App() {
                 </div>
               </div>
             )}
+
+            {/* Interactive 12-Rashi Daily Rashifal */}
+            <div className="rounded-3xl border border-gold/20 bg-slatecard p-6 shadow-sm">
+              <div className="flex items-center justify-between">
+                <h2 className="text-base font-semibold text-ivory">Today&apos;s Rashifal (Daily Horoscope)</h2>
+                <span className="text-xs text-gold">Calm · Positive Guidance</span>
+              </div>
+              <div className="mt-4 grid grid-cols-3 gap-2 sm:grid-cols-6">
+                {RASHI_LIST.map((r) => (
+                  <button
+                    key={r.id}
+                    onClick={() => setSelectedRashi(r.id)}
+                    className={`rounded-xl border px-2 py-2.5 text-center text-xs transition ${
+                      selectedRashi === r.id
+                        ? 'border-gold bg-gold font-semibold text-white'
+                        : 'border-gold/15 bg-obsidian text-ivory hover:border-gold/50'
+                    }`}
+                  >
+                    <div>{r.en}</div>
+                    <div className={`text-[10px] ${selectedRashi === r.id ? 'text-white/90' : 'text-muted'}`}>{r.hi}</div>
+                  </button>
+                ))}
+              </div>
+              {(() => {
+                const active = RASHI_LIST.find((x) => x.id === selectedRashi) ?? RASHI_LIST[0];
+                return (
+                  <div className="mt-4 rounded-2xl border border-gold/15 bg-elevated p-4 text-sm">
+                    <div className="font-semibold text-gold">{active.en} ({active.hi}) — Daily Reflection</div>
+                    <p className="mt-1 text-xs leading-relaxed text-ivory">{active.tip}</p>
+                  </div>
+                );
+              })()}
+            </div>
 
             <div>
               <div className="mb-3 flex items-center justify-between">
