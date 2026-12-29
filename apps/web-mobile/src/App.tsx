@@ -287,6 +287,7 @@ export default function App() {
   const [aiQuery, setAiQuery] = useState('');
   const [aiDiscipline, setAiDiscipline] = useState('All');
   const [aiLang, setAiLang] = useState('All');
+  const [aiVisibleCount, setAiVisibleCount] = useState(24);
   const [showSavedAiOnly, setShowSavedAiOnly] = useState(false);
   const [savedAi, setSavedAi] = useState<string[]>(() => {
     try {
@@ -1613,7 +1614,7 @@ export default function App() {
                   className="min-h-[42px] rounded-xl border border-gold/20 bg-obsidian px-3 text-xs text-ivory outline-none focus:border-gold"
                 >
                   {AI_DISCIPLINES.map((d) => (
-                    <option key={d} value={d}>{d === 'All' ? 'All Specialties (17 Experts)' : d}</option>
+                    <option key={d} value={d}>{d === 'All' ? `All Specialties (${AI_ASTROLOGERS.length} Experts)` : d}</option>
                   ))}
                 </select>
                 <select
@@ -1640,7 +1641,7 @@ export default function App() {
                 </button>
               </div>
               <div className="grid gap-3.5 sm:grid-cols-2 lg:grid-cols-3">
-                {filteredAi.map((a) => {
+                {filteredAi.slice(0, aiVisibleCount).map((a) => {
                   const selected = agentSlug === a.slug;
                   const isSaved = savedAi.includes(a.slug);
                   const toggleAiSave = () => {
@@ -1718,6 +1719,17 @@ export default function App() {
                   );
                 })}
               </div>
+
+              {filteredAi.length > aiVisibleCount && (
+                <div className="text-center">
+                  <button
+                    onClick={() => setAiVisibleCount((c) => c + 24)}
+                    className="rounded-2xl border border-gold/30 bg-white px-6 py-2.5 text-xs font-bold text-gold shadow-sm transition hover:bg-gold hover:text-white"
+                  >
+                    Load More AI Astrologers ({filteredAi.length - aiVisibleCount} remaining)
+                  </button>
+                </div>
+              )}
 
               {/* Active Chat Window */}
               <div id="ai-chat-window" className="scroll-mt-24 rounded-3xl border border-gold/20 bg-slatecard p-5 shadow-sm">

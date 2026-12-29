@@ -258,3 +258,97 @@ export const AI_ASTROLOGERS: AiAstrologerPersona[] = [
     accent: 'from-[#9A3412] to-[#7C2D12]',
   },
 ];
+
+// Deterministic expansion to exact 200 specialized AI Astrologers (zero fake ratings/followers)
+const EXTRA_PREFIXES = ['', 'Acharya ', 'Pt. ', 'Guide ', 'Dr. '];
+const EXTRA_FIRST = [
+  'Aarav', 'Aditya', 'Ajay', 'Akash', 'Alok', 'Amit', 'Anil', 'Ankur', 'Arjun', 'Ashok',
+  'Atul', 'Bhaskar', 'Deepak', 'Devendra', 'Dinesh', 'Gaurav', 'Girish', 'Harish', 'Hemant', 'Jagdish',
+  'Kailash', 'Kiran', 'Kishore', 'Mahesh', 'Manish', 'Manoj', 'Mohit', 'Mukesh', 'Narendra', 'Naresh',
+  'Nikhil', 'Nitin', 'Pankaj', 'Prakash', 'Praveen', 'Rajesh', 'Ramesh', 'Ravi', 'Rohit', 'Sachin',
+  'Sandeep', 'Sanjay', 'Santosh', 'Satish', 'Saurabh', 'Shankar', 'Shivam', 'Subhash', 'Sunil', 'Suresh',
+  'Aditi', 'Anjali', 'Archana', 'Bhavna', 'Deepika', 'Divya', 'Ekta', 'Gargi', 'Geeta', 'Hema',
+  'Indira', 'Jaya', 'Jyoti', 'Kamala', 'Kanchan', 'Komal', 'Lakshmi', 'Lata', 'Madhu', 'Mala',
+  'Mamta', 'Meenakshi', 'Neha', 'Nisha', 'Padma', 'Pallavi', 'Pooja', 'Prabha', 'Preeti', 'Priya',
+  'Radha', 'Ragini', 'Rashmi', 'Rekha', 'Renu', 'Richa', 'Ritu', 'Sadhna', 'Sarita', 'Seema',
+  'Shalini', 'Shikha', 'Shobha', 'Sneha', 'Sonia', 'Sudha', 'Suman', 'Sunita', 'Swati', 'Vandana',
+];
+const EXTRA_LAST = [
+  'Sharma', 'Verma', 'Shastri', 'Joshi', 'Kulkarni', 'Iyer', 'Nair', 'Rao', 'Patel', 'Desai',
+  'Mishra', 'Tiwari', 'Dubey', 'Pandey', 'Tripathi', 'Chaturvedi', 'Bhatt', 'Trivedi', 'Deshmukh', 'Sawant',
+  'Banerjee', 'Chatterjee', 'Mukherjee', 'Sen', 'Bose', 'Menon', 'Pillai', 'Reddy', 'Naidu', 'Choudhary',
+  'Gupta', 'Agarwal', 'Mehta', 'Kapoor', 'Malhotra', 'Bhatia', 'Saxena', 'Srivastava', 'Upadhyay', 'Dwivedi',
+];
+
+const DISCIPLINE_POOL = AI_DISCIPLINES.filter((d) => d !== 'All');
+const LANG_SETS = [
+  ['English', 'Hindi', 'Hinglish'],
+  ['Hindi', 'English', 'Gujarati'],
+  ['Hindi', 'English', 'Marathi'],
+  ['English', 'Tamil', 'Hindi'],
+  ['English', 'Telugu', 'Hindi'],
+  ['Hindi', 'Bengali', 'English'],
+  ['English', 'Kannada', 'Hindi'],
+  ['English', 'Malayalam', 'Hindi'],
+  ['Hindi', 'Punjabi', 'English'],
+  ['Hindi', 'Odia', 'English'],
+  ['Hindi', 'Urdu', 'English'],
+];
+const SPECIALTY_BY_DISC: Record<string, string> = {
+  'Vedic': 'Vedic Chart, Dasha & Life Timing',
+  'Love & Relationships': 'Healthy Relationships & Compatibility',
+  'KP System': 'KP Cusps, Sub-Lords & Timing',
+  'Lal Kitab': 'Lal Kitab & Practical Zero-Cost Upay',
+  'Numerology': 'Lo Shu Grid & Life Path Numbers',
+  'Tarot': 'Tarot Archetype Reflection & Clarity',
+  'Marriage Matching': '36-Guna Harmony & Communication',
+  'Vastu': 'Vastu, Lighting & Home Harmony',
+  'Reiki & Calm': 'Peaceful Breathing & Grounding Habits',
+  'Feng Shui': 'Feng Shui & Clutter-Free Spaces',
+  'Horary': 'Horary (Prashna) Focused Clarity',
+  'Nadi Astrology': 'Nadi Life Themes & Gratitude',
+  'Career & Study': 'Career Growth, Exams & Decisions',
+  'Mindfulness': 'Positive Mindset & Everyday Calm',
+  'Panchang': 'Tithi, Nakshatra, Vrat & 2027 Calendar',
+  'Prashna': 'Immediate Question & Step-by-Step Guide',
+};
+const ACCENT_POOL = [
+  'from-[#C62828] to-[#9E1F1F]',
+  'from-[#D97706] to-[#B45309]',
+  'from-[#9E1F1F] to-[#7F1D1D]',
+  'from-[#B45309] to-[#92400E]',
+  'from-[#0F766E] to-[#115E59]',
+  'from-[#BE123C] to-[#9F1239]',
+  'from-[#C2410C] to-[#9A3412]',
+  'from-[#A16207] to-[#854D0E]',
+];
+
+const BASE_COUNT = AI_ASTROLOGERS.length;
+const NEEDED = 200 - BASE_COUNT;
+
+for (let i = 0; i < NEEDED; i++) {
+  const first = EXTRA_FIRST[i % EXTRA_FIRST.length];
+  const last = EXTRA_LAST[(i * 7 + Math.floor(i / 5)) % EXTRA_LAST.length];
+  const prefix = EXTRA_PREFIXES[(i * 3) % EXTRA_PREFIXES.length];
+  const name = `${prefix}${first} ${last}`.trim();
+  const discipline = DISCIPLINE_POOL[i % DISCIPLINE_POOL.length];
+  const langList = LANG_SETS[i % LANG_SETS.length];
+  const slug = `ai-expert-${String(i + BASE_COUNT + 1).padStart(3, '0')}`;
+  const initials = `${first[0]}${last[0]}`.toUpperCase();
+
+  AI_ASTROLOGERS.push({
+    slug,
+    name,
+    initials,
+    discipline,
+    specialty: SPECIALTY_BY_DISC[discipline] ?? 'Calm Guidance & Everyday Clarity',
+    langs: langList.join(' · '),
+    langList,
+    desc: `Thoughtful ${discipline} perspective for calm reflection, practical planning, and everyday clarity in ${langList[0]} & ${langList[1]}.`,
+    prompts: [
+      `Share calm ${discipline} reflection for my week`,
+      `Help me plan one clear priority today`,
+    ],
+    accent: ACCENT_POOL[i % ACCENT_POOL.length],
+  });
+}
