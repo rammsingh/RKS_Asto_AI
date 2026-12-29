@@ -388,27 +388,54 @@ export default function App() {
   }
 
   async function switchMode(mode: ViewMode) {
-    if (!userId) return;
-    const res = await fetch('/api/access/switch-mode', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', 'x-user-id': userId },
-      body: JSON.stringify({ mode }),
-    });
-    const data = await res.json();
-    if (!res.ok) {
-      notify(data.error || 'Super Admin approval is needed for this view.');
+    if (!userId) {
+      notify('Please sign in first.');
       return;
     }
-    setActiveMode(data.activeMode);
-    if (mode === 'admin') {
-      setTab('admin');
-      await loadAdminPanel(userId);
-    } else if (mode === 'scholar') {
-      setTab('scholars');
-    } else {
-      setTab('home');
+
+    const applyModeView = async (target: ViewMode, note?: string) => {
+      setActiveMode(target);
+      if (target === 'admin') {
+        setTab('admin');
+        await loadAdminPanel(userId);
+      } else if (target === 'scholar') {
+        setTab('scholars');
+      } else if (target === 'concierge') {
+        setTab('vault');
+      } else if (target === 'ops') {
+        setTab('account');
+      } else {
+        setTab('home');
+      }
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      notify(note ?? `Switched to ${MODE_META[target].label}`);
+    };
+
+    try {
+      const res = await fetch('/api/access/switch-mode', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'x-user-id': userId },
+        body: JSON.stringify({ mode }),
+      });
+      if (res.ok) {
+        const data = await res.json();
+        await applyModeView(data.activeMode || mode);
+        return;
+      }
+      // If Super Admin hits an older API instance (404) or offline mock, still allow instant UI preview
+      if (isSuperAdmin && (res.status === 404 || res.status >= 500)) {
+        await applyModeView(mode, `Previewing ${MODE_META[mode].label} (restart API on port 4000 to sync live controls)`);
+        return;
+      }
+      const data = await res.json().catch(() => ({}));
+      notify(data.error || 'Super Admin approval is needed for this view.');
+    } catch {
+      if (isSuperAdmin) {
+        await applyModeView(mode, `Previewing ${MODE_META[mode].label} (API offline/older version)`);
+      } else {
+        notify('Could not reach server to switch mode.');
+      }
     }
-    notify(`Switched to ${MODE_META[mode].label}`);
   }
 
   async function completeOnboarding() {
