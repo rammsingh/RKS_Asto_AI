@@ -720,8 +720,8 @@ export default function App() {
   return (
     <div dir={lang === 'ur-IN' ? 'rtl' : 'ltr'} className="min-h-screen bg-obsidian text-ivory">
       {/* Clean Header */}
-      <header className="sticky top-0 z-20 border-b border-gold/20 bg-obsidian/95 backdrop-blur">
-        <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-2 px-4 py-3">
+      <header className="sticky top-0 z-20 border-b border-gold/20 bg-obsidian/95 backdrop-blur print:hidden">
+        <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-2 px-3 py-2.5 sm:px-4 sm:py-3">
           <button
             onClick={() => {
               setTab('home');
@@ -2364,17 +2364,18 @@ export default function App() {
           }}
           aria-label="Need Help? Open Support"
           title="Need help? Open Support"
-          className="fixed bottom-20 right-4 z-30 flex h-12 w-12 items-center justify-center rounded-full bg-gold text-white shadow-lg transition hover:scale-105 hover:bg-gold-dark"
+          className="fixed bottom-[calc(4.75rem+env(safe-area-inset-bottom))] right-3 z-30 flex h-12 w-12 items-center justify-center rounded-full bg-gold text-white shadow-lg transition hover:scale-105 hover:bg-gold-dark print:hidden sm:bottom-20 sm:right-4"
         >
           <MessageSquare className="h-5 w-5" />
         </button>
       )}
 
-      {/* Bottom Safe-Area Navigation */}
-      <nav className="fixed bottom-0 left-0 right-0 border-t border-gold/20 bg-obsidian/95 backdrop-blur">
-        <div className="mx-auto flex max-w-6xl justify-around px-2 py-2 text-[11px]">
+      {/* Bottom Safe-Area Navigation (scroll-safe on narrow 360px phones) */}
+      <nav className="fixed bottom-0 left-0 right-0 z-20 border-t border-gold/20 bg-obsidian/95 pb-[max(0.25rem,env(safe-area-inset-bottom))] backdrop-blur print:hidden">
+        <div className="no-scrollbar mx-auto flex max-w-6xl items-center justify-start gap-0.5 overflow-x-auto px-1.5 py-1.5 text-[11px] sm:justify-around sm:px-2 sm:py-2">
           {navItems.map((item) => {
             const Icon = item.icon;
+            const active = tab === item.id;
             return (
               <button
                 key={item.id}
@@ -2383,12 +2384,13 @@ export default function App() {
                   if (item.id === 'admin') loadAdminPanel();
                   if (item.id === 'vault' && userId) loadVault();
                 }}
-                className={`flex min-h-[44px] flex-col items-center justify-center gap-0.5 px-2 ${
-                  tab === item.id ? 'text-gold' : 'text-muted'
+                className={`relative flex min-h-[46px] min-w-[54px] shrink-0 flex-col items-center justify-center gap-0.5 rounded-xl px-2 transition sm:min-w-[68px] ${
+                  active ? 'bg-elevated font-semibold text-gold' : 'text-muted hover:text-ivory'
                 }`}
               >
+                {active && <span className="absolute top-0 h-0.5 w-6 rounded-full bg-gold" />}
                 <Icon className="h-4 w-4" />
-                <span>{item.label}</span>
+                <span className="whitespace-nowrap">{item.label}</span>
               </button>
             );
           })}
