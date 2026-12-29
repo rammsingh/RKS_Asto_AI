@@ -1,3 +1,5 @@
+import { useState } from 'react';
+
 interface PersonaAvatarProps {
   slug: string;
   name: string;
@@ -41,9 +43,27 @@ const AVATAR_MAP: Record<string, AvatarStyle> = {
 const DEFAULT_STYLE: AvatarStyle = AVATAR_MAP['vedic-guru-aarav'];
 
 export function PersonaAvatar({ slug, name, size = 'lg' }: PersonaAvatarProps) {
+  const [photoFailed, setPhotoFailed] = useState(false);
   const s = AVATAR_MAP[slug] ?? DEFAULT_STYLE;
   const dim = size === 'md' ? 'h-12 w-12' : 'h-16 w-16';
   const gid = `av-${slug}`;
+
+  if (!photoFailed) {
+    return (
+      <div
+        className={`${dim} relative shrink-0 overflow-hidden rounded-full border-2 bg-white shadow-md`}
+        style={{ borderColor: s.ring }}
+        title={name}
+      >
+        <img
+          src={`/avatars/${slug}.jpg`}
+          alt={name}
+          onError={() => setPhotoFailed(true)}
+          className="h-full w-full object-cover"
+        />
+      </div>
+    );
+  }
 
   return (
     <div

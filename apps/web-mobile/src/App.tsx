@@ -1648,9 +1648,14 @@ export default function App() {
                         <div className="mt-2 text-[11px] text-muted">{a.langs}</div>
                       </div>
                       <div className="mt-3.5 flex items-center justify-between border-t border-gold/10 pt-3">
-                        <span className="rounded-full bg-obsidian px-2.5 py-0.5 text-[10px] font-semibold text-emerald-700">
-                          Free Text Chat
-                        </span>
+                        <div className="flex items-center gap-1.5">
+                          <span className="rounded-full bg-elevated px-2 py-0.5 text-[10px] font-semibold text-gold">
+                            AI Guide
+                          </span>
+                          <span className="rounded-full bg-obsidian px-2 py-0.5 text-[10px] font-semibold text-emerald-700">
+                            Free Chat
+                          </span>
+                        </div>
                         <button
                           onClick={() => {
                             setAgentSlug(a.slug);
