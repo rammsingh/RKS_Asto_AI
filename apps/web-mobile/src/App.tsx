@@ -1145,6 +1145,48 @@ export default function App() {
               </div>
             )}
 
+            {/* Premium Services Row (Varta-inspired circular icons, mapped to real v3.0 services) */}
+            <div className="rounded-3xl border border-gold/20 bg-slatecard p-6 shadow-sm">
+              <div className="flex items-center justify-between">
+                <div>
+                  <h2 className="text-base font-semibold text-ivory">Premium Services</h2>
+                  <p className="text-xs text-muted">Curated guidance designed for clarity, family harmony, and peace of mind</p>
+                </div>
+                <button
+                  onClick={() => setTab('pricing')}
+                  className="rounded-full bg-gold px-4 py-1.5 text-xs font-semibold text-white hover:bg-gold-dark"
+                >
+                  View All
+                </button>
+              </div>
+              <div className="mt-5 grid grid-cols-3 gap-4 sm:grid-cols-6">
+                {[
+                  { label: 'Talk to Experts', action: () => setTab('scholars'), icon: Phone },
+                  { label: 'AI Astrologers', action: () => setTab('chat'), icon: MessageSquare },
+                  { label: 'Vastu Harmony', action: () => { setAgentSlug('vastu-meera'); setTab('chat'); }, icon: Sparkles },
+                  { label: '2027 Guide', action: () => setTab('pricing'), icon: CalendarDays },
+                  { label: 'Family Circle', action: () => setTab('vault'), icon: Users },
+                  { label: 'Lal Kitab / Upay', action: () => { setHubSection('lalkitab'); setTab('calendar'); }, icon: Eye },
+                ].map((svc) => {
+                  const Icon = svc.icon;
+                  return (
+                    <button
+                      key={svc.label}
+                      onClick={svc.action}
+                      className="group flex flex-col items-center text-center"
+                    >
+                      <div className="flex h-14 w-14 items-center justify-center rounded-full border border-gold/35 bg-elevated text-gold shadow-sm transition group-hover:bg-gold group-hover:text-white">
+                        <Icon className="h-6 w-6" />
+                      </div>
+                      <span className="mt-2 text-xs font-medium text-ivory group-hover:text-gold">
+                        {svc.label}
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
             {/* Clean Trust Strip */}
             <div className="grid grid-cols-2 gap-3 rounded-2xl border border-gold/15 bg-elevated p-4 text-center text-xs sm:grid-cols-4">
               <div><div className="font-semibold text-gold">100% Ad-Free</div><div className="text-[11px] text-muted">Clean, calm experience</div></div>
@@ -2107,6 +2149,21 @@ export default function App() {
             </p>
           </div>
         </div>
+      )}
+
+      {/* Subtle Floating Support Help Button (links to Account → Support) */}
+      {tab !== 'account' && tab !== 'auth' && (
+        <button
+          onClick={() => {
+            setTab('account');
+            notify('Open Support below to message our team anytime.');
+          }}
+          aria-label="Need Help? Open Support"
+          title="Need help? Open Support"
+          className="fixed bottom-20 right-4 z-30 flex h-12 w-12 items-center justify-center rounded-full bg-gold text-white shadow-lg transition hover:scale-105 hover:bg-gold-dark"
+        >
+          <MessageSquare className="h-5 w-5" />
+        </button>
       )}
 
       {/* Bottom Safe-Area Navigation */}
