@@ -111,6 +111,7 @@ export function VedicHub({
 
   // Free Kundli state
   const [kName, setKName] = useState('');
+  const [kGender, setKGender] = useState<'Male' | 'Female'>('Male');
   const [kDob, setKDob] = useState('1995-05-15');
   const [kTob, setKTob] = useState('09:30');
   const [kCity, setKCity] = useState('New Delhi, Delhi, India');
@@ -251,14 +252,35 @@ export function VedicHub({
           </div>
           <div className="grid gap-5 lg:grid-cols-12">
             <div className="space-y-3 rounded-2xl border border-gold/20 bg-slatecard p-5 shadow-sm lg:col-span-5">
-              <div className="text-sm font-semibold text-ivory">Enter Birth Details</div>
-              <input value={kName} onChange={(e) => setKName(e.target.value)} placeholder="Full Name (optional)" className="min-h-[42px] w-full rounded-xl border border-gold/20 bg-obsidian px-3 text-xs outline-none focus:border-gold" />
+              <div className="text-sm font-semibold text-ivory">Get Your Kundli by Date of Birth</div>
+              <div className="grid grid-cols-1 gap-2 sm:grid-cols-12">
+                <input
+                  value={kName}
+                  onChange={(e) => setKName(e.target.value)}
+                  placeholder="Full Name (optional)"
+                  className="min-h-[42px] rounded-xl border border-gold/20 bg-obsidian px-3 text-xs outline-none focus:border-gold sm:col-span-7"
+                />
+                <div className="flex overflow-hidden rounded-xl border border-gold/25 bg-obsidian sm:col-span-5">
+                  {(['Male', 'Female'] as const).map((g) => (
+                    <button
+                      key={g}
+                      type="button"
+                      onClick={() => setKGender(g)}
+                      className={`flex-1 py-2 text-xs font-semibold transition ${
+                        kGender === g ? 'bg-gold text-white' : 'text-muted hover:text-ivory'
+                      }`}
+                    >
+                      {g}
+                    </button>
+                  ))}
+                </div>
+              </div>
               <div className="grid grid-cols-2 gap-2">
                 <div><label className="mb-1 block text-[11px] text-muted">Date of Birth</label><input type="date" value={kDob} onChange={(e) => setKDob(e.target.value)} className="min-h-[42px] w-full rounded-xl border border-gold/20 bg-obsidian px-3 text-xs outline-none focus:border-gold" /></div>
                 <div><label className="mb-1 block text-[11px] text-muted">Time of Birth</label><input type="time" value={kTob} onChange={(e) => setKTob(e.target.value)} className="min-h-[42px] w-full rounded-xl border border-gold/20 bg-obsidian px-3 text-xs outline-none focus:border-gold" /></div>
               </div>
               <div>
-                <label className="mb-1 block text-[11px] text-muted">Birth City / Town</label>
+                <label className="mb-1 block text-[11px] text-muted">Place of Birth</label>
                 <PlaceAutocomplete
                   value={kCity}
                   onChange={setKCity}
@@ -269,9 +291,50 @@ export function VedicHub({
                   className="min-h-[42px] w-full rounded-xl border border-gold/20 bg-obsidian pl-9 pr-3 text-xs text-ivory outline-none focus:border-gold"
                 />
               </div>
+              <div className="flex flex-wrap items-center justify-between gap-2 pt-0.5">
+                <button
+                  type="button"
+                  onClick={() => {
+                    if (!navigator.geolocation) {
+                      setKError('Location access is not supported on this browser.');
+                      return;
+                    }
+                    setKError('');
+                    navigator.geolocation.getCurrentPosition(
+                      (pos) => {
+                        const lat = Number(pos.coords.latitude.toFixed(4));
+                        const lon = Number(pos.coords.longitude.toFixed(4));
+                        const tz = Intl.DateTimeFormat().resolvedOptions().timeZone || 'Asia/Kolkata';
+                        setKCoords({ lat, lon, tz });
+                        setKCity(`Current Location (${lat}, ${lon})`);
+                      },
+                      () => setKError('Please allow location permission or type your city manually.'),
+                    );
+                  }}
+                  className="rounded-lg border border-gold/30 bg-white px-3 py-1.5 text-[11px] font-bold uppercase tracking-wide text-gold hover:bg-elevated"
+                >
+                  Current Location
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    const now = new Date();
+                    const y = now.getFullYear();
+                    const m = String(now.getMonth() + 1).padStart(2, '0');
+                    const d = String(now.getDate()).padStart(2, '0');
+                    const hh = String(now.getHours()).padStart(2, '0');
+                    const mm = String(now.getMinutes()).padStart(2, '0');
+                    setKDob(`${y}-${m}-${d}`);
+                    setKTob(`${hh}:${mm}`);
+                  }}
+                  className="rounded-lg border border-gold/30 bg-white px-3 py-1.5 text-[11px] font-bold uppercase tracking-wide text-gold hover:bg-elevated"
+                >
+                  Now
+                </button>
+              </div>
               {kError && <div className="rounded-xl bg-red-50 p-2.5 text-xs text-red-700">{kError}</div>}
-              <button onClick={generateKundli} disabled={kLoading} className="min-h-[44px] w-full rounded-xl bg-gold text-xs font-semibold text-white hover:bg-gold-dark disabled:opacity-60">
-                {kLoading ? 'Calculating Chart...' : 'Generate Free Kundli →'}
+              <button onClick={generateKundli} disabled={kLoading} className="min-h-[44px] w-full rounded-xl bg-gold text-xs font-bold uppercase tracking-wide text-white hover:bg-gold-dark disabled:opacity-60">
+                {kLoading ? 'Calculating Chart...' : 'Show Kundli →'}
               </button>
             </div>
             <div className="rounded-2xl border border-gold/20 bg-slatecard p-5 shadow-sm lg:col-span-7">
