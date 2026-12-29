@@ -20,6 +20,7 @@ import {
   GOCHAR_TRANSITS_2027,
   RASHI_PROFILES,
 } from '../data/vedicHubData';
+import { PlaceAutocomplete, type SelectedPlace } from './PlaceAutocomplete';
 
 export type HubSection =
   | 'kundli'
@@ -106,7 +107,12 @@ export function VedicHub({
   const [kName, setKName] = useState('');
   const [kDob, setKDob] = useState('1995-05-15');
   const [kTob, setKTob] = useState('09:30');
-  const [kCity, setKCity] = useState('New Delhi');
+  const [kCity, setKCity] = useState('New Delhi, Delhi, India');
+  const [kCoords, setKCoords] = useState<{ lat: number; lon: number; tz: string }>({
+    lat: 28.6139,
+    lon: 77.209,
+    tz: 'Asia/Kolkata',
+  });
   const [kLoading, setKLoading] = useState(false);
   const [kError, setKError] = useState('');
   const [kResult, setKResult] = useState<KundliResult | null>(null);
@@ -140,16 +146,15 @@ export function VedicHub({
     setKError('');
     setKLoading(true);
     try {
-      const cityObj = SAMPLE_CITIES.find((c) => c.name === kCity) ?? SAMPLE_CITIES[0];
       const res = await fetch('/api/kundli', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           dob: kDob,
           tob: kTob,
-          latitude: cityObj.lat,
-          longitude: cityObj.lon,
-          ianaTimezone: cityObj.tz,
+          latitude: kCoords.lat,
+          longitude: kCoords.lon,
+          ianaTimezone: kCoords.tz,
         }),
       });
       const data = await res.json();
@@ -247,10 +252,16 @@ export function VedicHub({
                 <div><label className="mb-1 block text-[11px] text-muted">Time of Birth</label><input type="time" value={kTob} onChange={(e) => setKTob(e.target.value)} className="min-h-[42px] w-full rounded-xl border border-gold/20 bg-obsidian px-3 text-xs outline-none focus:border-gold" /></div>
               </div>
               <div>
-                <label className="mb-1 block text-[11px] text-muted">Birth City</label>
-                <select value={kCity} onChange={(e) => setKCity(e.target.value)} className="min-h-[42px] w-full rounded-xl border border-gold/20 bg-obsidian px-3 text-xs outline-none focus:border-gold">
-                  {SAMPLE_CITIES.map((c) => <option key={c.name} value={c.name}>{c.name}</option>)}
-                </select>
+                <label className="mb-1 block text-[11px] text-muted">Birth City / Town</label>
+                <PlaceAutocomplete
+                  value={kCity}
+                  onChange={setKCity}
+                  onSelectPlace={(p: SelectedPlace) =>
+                    setKCoords({ lat: p.latitude, lon: p.longitude, tz: p.ianaTimezone })
+                  }
+                  placeholder="Type city, town, or village (e.g. Koath, Delhi)..."
+                  className="min-h-[42px] w-full rounded-xl border border-gold/20 bg-obsidian pl-9 pr-3 text-xs text-ivory outline-none focus:border-gold"
+                />
               </div>
               {kError && <div className="rounded-xl bg-red-50 p-2.5 text-xs text-red-700">{kError}</div>}
               <button onClick={generateKundli} disabled={kLoading} className="min-h-[44px] w-full rounded-xl bg-gold text-xs font-semibold text-white hover:bg-gold-dark disabled:opacity-60">

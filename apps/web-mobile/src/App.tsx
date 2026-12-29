@@ -22,6 +22,7 @@ import {
   Bookmark,
 } from 'lucide-react';
 import { VedicHub, type HubSection } from './components/VedicHub';
+import { PlaceAutocomplete } from './components/PlaceAutocomplete';
 import { RASHIFAL_2027 } from './data/vedicHubData';
 
 type Tab = 'home' | 'calendar' | 'chat' | 'vault' | 'scholars' | 'pricing' | 'account' | 'admin' | 'auth';
@@ -822,11 +823,11 @@ export default function App() {
 
                   <div>
                     <label className="mb-1 block text-xs font-medium text-ivory">Place of Birth</label>
-                    <input
+                    <PlaceAutocomplete
                       value={regPlace}
-                      onChange={(e) => setRegPlace(e.target.value)}
-                      placeholder="Please enter at least 3 chars of place..."
-                      className="min-h-[42px] w-full rounded-xl border border-gold/25 bg-white px-3 text-xs text-ivory outline-none focus:border-gold"
+                      onChange={setRegPlace}
+                      placeholder="Type city, town, or village (e.g. Koath, Delhi)..."
+                      className="min-h-[42px] w-full rounded-xl border border-gold/25 bg-white pl-9 pr-3 text-xs text-ivory outline-none focus:border-gold"
                     />
                   </div>
 
@@ -969,11 +970,11 @@ export default function App() {
                       className="min-h-[40px] w-full rounded-xl border border-gold/20 bg-obsidian px-3 text-xs outline-none focus:border-gold"
                     />
                   </div>
-                  <input
+                  <PlaceAutocomplete
                     value={quickCity}
-                    onChange={(e) => setQuickCity(e.target.value)}
-                    placeholder="Birth City"
-                    className="min-h-[40px] w-full rounded-xl border border-gold/20 bg-obsidian px-3 text-xs outline-none focus:border-gold"
+                    onChange={setQuickCity}
+                    placeholder="Birth City / Town (e.g. Koath, Delhi)"
+                    className="min-h-[40px] w-full rounded-xl border border-gold/20 bg-obsidian pl-9 pr-3 text-xs text-ivory outline-none focus:border-gold"
                   />
                   <button
                     onClick={() => {
@@ -1652,7 +1653,12 @@ export default function App() {
                 <option value="friend">Friend</option>
               </select>
               <input type="date" value={vDob} onChange={(e) => setVDob(e.target.value)} className="min-h-[44px] rounded-xl border border-gold/20 bg-obsidian px-3 text-sm" />
-              <input value={vPlace} onChange={(e) => setVPlace(e.target.value)} placeholder="Birth city" className="min-h-[44px] rounded-xl border border-gold/20 bg-obsidian px-3 text-sm" />
+              <PlaceAutocomplete
+                value={vPlace}
+                onChange={setVPlace}
+                placeholder="Birth city / town"
+                className="min-h-[44px] w-full rounded-xl border border-gold/20 bg-obsidian pl-9 pr-3 text-sm text-ivory outline-none focus:border-gold"
+              />
             </div>
             {vRel !== 'self' && (
               <label className="flex items-start gap-2 text-xs text-muted">
