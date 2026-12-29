@@ -31,6 +31,11 @@ const AVATAR_MAP: Record<string, AvatarStyle> = {
   'panchang-somesh': { bg1: '#FEFCE8', bg2: '#FDE047', ring: '#A16207', skin: '#C78E60', hair: '#4B5563', garment: '#A16207', accent: '#FFFDF2', isFemale: false, tilak: true, motif: 'sun' },
   'student-rohan': { bg1: '#F0F9FF', bg2: '#BAE6FD', ring: '#0369A1', skin: '#D39A6C', hair: '#1F2937', garment: '#0369A1', accent: '#FDE68A', isFemale: false, glasses: true, motif: 'compass' },
   'prashna-ananya': { bg1: '#FDF4FF', bg2: '#F0ABFC', ring: '#86198F', skin: '#DDA87D', hair: '#21171A', garment: '#86198F', accent: '#FEF08A', isFemale: true, motif: 'diamond' },
+  'love-guru-aaruhi': { bg1: '#FFF1F2', bg2: '#FDA4AF', ring: '#E11D48', skin: '#E2B48E', hair: '#241816', garment: '#E11D48', accent: '#FDE68A', isFemale: true, motif: 'lotus' },
+  'reiki-shanti': { bg1: '#F0FDFA', bg2: '#99F6E4', ring: '#0D9488', skin: '#DDA87D', hair: '#231917', garment: '#0D9488', accent: '#FEF08A', isFemale: true, motif: 'lotus' },
+  'fengshui-lin': { bg1: '#ECFDF5', bg2: '#6EE7B7', ring: '#059669', skin: '#E7C1A0', hair: '#1E1B18', garment: '#047857', accent: '#FDE68A', isFemale: true, motif: 'compass' },
+  'horary-vikram': { bg1: '#FFFBEB', bg2: '#FCD34D', ring: '#B45309', skin: '#C98E60', hair: '#2C201C', garment: '#92400E', accent: '#FEF3C7', isFemale: false, glasses: true, tilak: true, motif: 'star' },
+  'nadi-siddharth': { bg1: '#FFF7ED', bg2: '#FDBA74', ring: '#9A3412', skin: '#C48A5A', hair: '#374151', garment: '#7C2D12', accent: '#FDE047', isFemale: false, tilak: true, motif: 'sun' },
 };
 
 const DEFAULT_STYLE: AvatarStyle = AVATAR_MAP['vedic-guru-aarav'];

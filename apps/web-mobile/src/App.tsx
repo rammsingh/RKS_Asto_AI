@@ -1603,7 +1603,7 @@ export default function App() {
                   className="min-h-[42px] rounded-xl border border-gold/20 bg-obsidian px-3 text-xs text-ivory outline-none focus:border-gold"
                 >
                   {AI_DISCIPLINES.map((d) => (
-                    <option key={d} value={d}>{d === 'All' ? 'All Specialties (12 Experts)' : d}</option>
+                    <option key={d} value={d}>{d === 'All' ? 'All Specialties (17 Experts)' : d}</option>
                   ))}
                 </select>
                 <select
