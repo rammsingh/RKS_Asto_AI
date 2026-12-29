@@ -1,7 +1,7 @@
 # AGENTS.md — RKS Astro & Clarity Platform (v3.0)
 
 **Parent Company:** RKS Global AI Consulting Pvt. Ltd. (`rksglobal.co.in`, `director@rksglobal.co.in`)  
-**Product Model:** v3.0 — **5-Stage Smart Value Ladder Funnel (Zero Ads)**  
+**Product Model:** v3.1 — **Ad-Supported Free Charts + Fair-Use AI Text Chat · Paid 1-to-1 Voice AI Calling & Human Experts**  
 **FX Baseline:** `1 USD = ₹93.47` (Dec 28, 2026)  
 **Target Floor:** `EBITDA ≥ 35%` · `PAT ≥ 20%` (after `25.168%` domestic corporate tax, Sec 200 Income-tax Act 2025)
 
@@ -11,8 +11,8 @@
 
 This repository implements **v3.0 ONLY**. Never add any excluded v1.0/v2.0 items:
 
-- **Zero Ads:** No AdMob, no AdSense, no ad SDKs, no rewarded video unlocks.
-- **No Free AI Voice on Stage 0:** Free tier gets `5` lifetime AI text Qs (locked by `google_uid`/`apple_sub` + `device_id_hash`) and `0` free voice seconds.
+- **Ad Placements (Policy-Safe):** Google AdSense / AdSlot placements are allowed **only near public chart & content windows** (*Home, Panchang, Rashifal, Kundli, 2027 Calendar, Festivals, Calculators*). **NEVER** place AdSense inside private AI chat message threads, and disable behavioral ad tracking on `<18` profiles (DPDP Sec 9).
+- **Free AI Text Chat + Paid Voice AI Calling:** Free users get fair-use AI text chat (soft rate-limited on `gemini-3.5-flash-lite`, zero free voice seconds). Paid plans (`Starter` / `Pro`) charge for **1-to-1 AI Voice calling**; `1-to-1 Human Expert` sessions are booked separately.
 - **No Gamification Loops:** No Astro Games, no Dharma Streaks/Karma Points, no 2-hour mass audio/Pomodoro loops, no 3–4× daily push spam.
 - **No Instagram 20% Affiliate Engine:** No self-serve creator rev-share links or auto-UPI payouts.
 - **No ElevenAgents Text Messaging:** All text chat routes directly to **`gemini-3.5-flash-lite`** via Google GenAI SDK with shared prompt caching.

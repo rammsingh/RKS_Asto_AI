@@ -23,6 +23,7 @@ import {
 } from 'lucide-react';
 import { VedicHub, type HubSection } from './components/VedicHub';
 import { PlaceAutocomplete } from './components/PlaceAutocomplete';
+import { AdSlot } from './components/AdSlot';
 import { RASHIFAL_2027 } from './data/vedicHubData';
 
 type Tab = 'home' | 'calendar' | 'chat' | 'vault' | 'scholars' | 'pricing' | 'account' | 'admin' | 'auth';
@@ -112,10 +113,10 @@ const LANGUAGES = [
 ];
 
 const PLANS = [
-  { code: 'free', name: 'Free Start', inr: '₹0', usd: '$0', desc: 'Today’s Panchang, birth chart & 5 free AI questions' },
-  { code: 'starter', name: 'Starter Plan', inr: '₹199/mo', usd: '$4.99/mo', desc: '40 AI questions/month, 1-to-1 voice preview in all languages & 3 family profiles' },
-  { code: 'pro', name: 'Pro Plan', inr: '₹699/mo', usd: '$19.99/mo', desc: '100 AI questions/month, 1-to-1 voice conversation in all languages & 25 family profiles' },
-  { code: 'session_1to1', name: '1-to-1 Live Session', inr: '₹5,000', usd: '$120', desc: '45–60 min private 1-to-1 voice conversation in all languages + 12-month guide' },
+  { code: 'free', name: 'Free Start', inr: '₹0', usd: '$0', desc: 'Free Kundli, Panchang & multiple AI text questions (ad-supported near charts)' },
+  { code: 'starter', name: 'Starter Voice Plan', inr: '₹199/mo', usd: '$4.99/mo', desc: 'Paid 1-to-1 AI Voice calling in all languages + 3 family profiles' },
+  { code: 'pro', name: 'Pro Voice Plan', inr: '₹699/mo', usd: '$19.99/mo', desc: 'Extended 1-to-1 AI Voice calling in all languages + 25 family profiles' },
+  { code: 'session_1to1', name: '1-to-1 Human Expert', inr: '₹5,000', usd: '$120', desc: '45–60 min private live voice call with a certified human astrologer' },
 ];
 
 const RASHI_LIST = [
@@ -1047,6 +1048,9 @@ export default function App() {
               </div>
             )}
 
+            {/* Sponsored Ad Placement near Public Chart / Panchang Window */}
+            <AdSlot slotId="home-below-panchang" format="horizontal" />
+
             {/* Interactive 12-Rashi Daily Horoscope (AstroSage-inspired, calm & positive) */}
             <div className="rounded-3xl border border-gold/20 bg-slatecard p-6 shadow-sm">
               <div className="flex flex-wrap items-center justify-between gap-2">
@@ -1120,6 +1124,9 @@ export default function App() {
                 );
               })()}
             </div>
+
+            {/* Sponsored Ad Placement near Rashifal Window */}
+            <AdSlot slotId="home-below-rashifal" format="horizontal" />
 
             {/* Top Verified Experts Preview */}
             {scholars.length > 0 && (
@@ -1441,7 +1448,7 @@ export default function App() {
                   </div>
                   <div className="flex flex-col gap-2 sm:items-end">
                     <span className="rounded-full bg-white/20 px-3.5 py-1 text-xs font-semibold">
-                      {remaining} free {remaining === 1 ? 'question' : 'questions'} remaining
+                      Free AI Text Chat · Voice Paid
                     </span>
                     <button
                       onClick={() => setTab('scholars')}
@@ -1608,22 +1615,16 @@ export default function App() {
                   </button>
                 </div>
 
-                {/* Bottom Remaining Quota Bar (matches clean AstroSage bar, zero free voice) */}
-                <div
-                  className={`mt-3 flex flex-wrap items-center justify-between gap-2 rounded-xl px-4 py-2 text-xs font-semibold text-white ${
-                    remaining > 1 ? 'bg-emerald-600' : remaining === 1 ? 'bg-amber-600' : 'bg-gold'
-                  }`}
-                >
+                {/* Bottom Status Bar: Free AI Text Chat · Upgrade ONLY for Voice AI Calling */}
+                <div className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-xl bg-emerald-600 px-4 py-2 text-xs font-semibold text-white">
                   <span>
-                    {remaining > 0
-                      ? `Remaining Free Questions: ${remaining}`
-                      : 'Free questions used — upgrade to continue chatting'}
+                    Free AI Text Chat active — ask multiple questions · Charges apply only for 1-to-1 AI Voice calling
                   </span>
                   <button
                     onClick={() => setShowUpgradeModal(true)}
                     className="rounded-lg bg-white/20 px-2.5 py-1 text-[11px] font-semibold text-white hover:bg-white/30"
                   >
-                    View Plans →
+                    Unlock Voice Calling →
                   </button>
                 </div>
 
@@ -2139,26 +2140,26 @@ export default function App() {
               <Sparkles className="h-8 w-8" />
             </div>
 
-            <h2 className="mt-4 text-2xl font-bold text-gold">Enjoyed Your Free Chat?</h2>
-            <p className="mt-1 text-sm font-medium text-ivory">Continue Your Calm Guidance</p>
+            <h2 className="mt-4 text-2xl font-bold text-gold">Upgrade for 1-to-1 AI Voice</h2>
+            <p className="mt-1 text-sm font-medium text-ivory">Text Chat Is Free — Pay Only for Voice Calling</p>
             <p className="mt-1 text-xs text-muted">
-              Unlock more monthly AI questions, 1-to-1 voice conversation in all languages, and private family profiles.
+              Speak naturally in Hindi, English, Tamil, Telugu, Marathi, Gujarati, Bengali &amp; more with our 1-to-1 AI Voice guides.
             </p>
 
             <div className="mt-5 grid gap-2.5 text-left sm:grid-cols-2">
               <div className="rounded-2xl border border-gold/20 bg-obsidian p-3.5">
-                <div className="text-[11px] font-semibold text-gold">Starter Plan</div>
+                <div className="text-[11px] font-semibold text-gold">Starter Voice Plan</div>
                 <div className="mt-1 text-lg font-bold text-ivory">
                   {currency === 'INR' ? '₹199/mo' : '$4.99/mo'}
                 </div>
-                <div className="mt-0.5 text-[11px] text-muted">40 AI Qs/mo · 3 family profiles</div>
+                <div className="mt-0.5 text-[11px] text-muted">1-to-1 AI Voice · 3 family profiles</div>
               </div>
               <div className="rounded-2xl border border-gold bg-elevated p-3.5">
-                <div className="text-[11px] font-semibold text-gold">Pro Plan · Popular</div>
+                <div className="text-[11px] font-semibold text-gold">Pro Voice Plan · Popular</div>
                 <div className="mt-1 text-lg font-bold text-ivory">
                   {currency === 'INR' ? '₹699/mo' : '$19.99/mo'}
                 </div>
-                <div className="mt-0.5 text-[11px] text-muted">100 AI Qs/mo · 1-to-1 voice</div>
+                <div className="mt-0.5 text-[11px] text-muted">Extended AI Voice · 25 family profiles</div>
               </div>
             </div>
 

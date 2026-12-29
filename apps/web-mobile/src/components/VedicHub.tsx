@@ -21,6 +21,7 @@ import {
   RASHI_PROFILES,
 } from '../data/vedicHubData';
 import { PlaceAutocomplete, type SelectedPlace } from './PlaceAutocomplete';
+import { AdSlot } from './AdSlot';
 
 export type HubSection =
   | 'kundli'
@@ -301,6 +302,7 @@ export function VedicHub({
               )}
             </div>
           </div>
+          <AdSlot slotId="kundli-below-chart" format="horizontal" />
         </div>
       )}
 
@@ -436,6 +438,7 @@ export function VedicHub({
               })}
             </div>
           </div>
+          <AdSlot slotId="panchang-below-rahu" format="horizontal" />
         </div>
       )}
 
