@@ -144,8 +144,21 @@ function detectLocalCountry(): 'IN' | 'GLOBAL' {
   return 'GLOBAL';
 }
 
+function detectIsIosDevice(): boolean {
+  try {
+    const ua = navigator.userAgent || '';
+    if (/iPhone|iPad|iPod/i.test(ua)) return true;
+    // Modern iPadOS reports MacIntel with touch points
+    if (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1) return true;
+  } catch {
+    // ignore
+  }
+  return false;
+}
+
 export default function App() {
   const initialIsIndia = detectLocalCountry() === 'IN';
+  const isIosDevice = detectIsIosDevice();
   const [tab, setTab] = useState<Tab>('home');
   const [countryCode, setCountryCode] = useState<string>(initialIsIndia ? 'IN' : 'US');
   const [currency, setCurrency] = useState<'INR' | 'USD'>(initialIsIndia ? 'INR' : 'USD');
@@ -190,8 +203,6 @@ export default function App() {
 
   // Account / Extra view request
   const [authSubMode, setAuthSubMode] = useState<'login' | 'register'>('login');
-  const [regName, setRegName] = useState('');
-  const [regEmail, setRegEmail] = useState('');
   const [reqMode, setReqMode] = useState<ViewMode>('scholar');
   const [reqReason, setReqReason] = useState('');
   const [deleteEmail, setDeleteEmail] = useState('');
@@ -273,45 +284,6 @@ export default function App() {
     setActiveMode(data.user.activeMode || 'member');
     setRemaining(Math.max(0, 5 - (data.user.lifetimeChatUsed ?? 0)));
     notify(`Welcome! Signed in with ${provider === 'apple' ? 'Apple' : 'Google'}.`);
-  }
-
-  async function submitEmailAuth() {
-    if (!regEmail.trim()) {
-      notify('Please enter your email address.');
-      return;
-    }
-    const res = await fetch('/api/auth/oauth', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        provider: 'google',
-        idToken: `email-${regEmail.trim().toLowerCase()}`,
-        deviceIdHash: 'local-browser-device-01',
-        platform: 'web',
-        preferredLanguage: lang,
-        email: regEmail.trim().toLowerCase(),
-        fullName: regName.trim() || 'Member',
-      }),
-    });
-    const data = await res.json();
-    if (!res.ok) {
-      notify(data.error || 'Could not complete sign in.');
-      return;
-    }
-    setUserId(data.user.id);
-    setUserName(data.user.fullName || 'Member');
-    setUserTier(data.user.tierCode);
-    setIsSuperAdmin(data.user.role === 'super_admin');
-    setAllowedModes(data.user.allowedModes || ['member']);
-    setActiveMode(data.user.activeMode || 'member');
-    setRemaining(Math.max(0, 5 - (data.user.lifetimeChatUsed ?? 0)));
-    if (authSubMode === 'login') {
-      setOnboarded(true);
-      setTab('home');
-      notify(`Welcome back, ${data.user.fullName || 'Member'}!`);
-    } else {
-      notify('Account created! Please complete the quick 18+ confirmation below.');
-    }
   }
 
   async function switchMode(mode: ViewMode) {
@@ -705,55 +677,32 @@ export default function App() {
             </p>
 
             {!userId ? (
-              <div className="mt-6 space-y-4">
-                <div className="space-y-2.5">
-                  {authSubMode === 'register' && (
-                    <input
-                      value={regName}
-                      onChange={(e) => setRegName(e.target.value)}
-                      placeholder="Full Name"
-                      className="min-h-[44px] w-full rounded-xl border border-gold/20 bg-obsidian px-4 text-sm text-ivory outline-none focus:border-gold"
-                    />
-                  )}
-                  <input
-                    type="email"
-                    value={regEmail}
-                    onChange={(e) => setRegEmail(e.target.value)}
-                    placeholder="Email Address"
-                    className="min-h-[44px] w-full rounded-xl border border-gold/20 bg-obsidian px-4 text-sm text-ivory outline-none focus:border-gold"
-                  />
-                  <button
-                    onClick={submitEmailAuth}
-                    className="min-h-[46px] w-full rounded-2xl bg-gold px-4 text-sm font-semibold text-white hover:bg-gold-dark"
-                  >
-                    {authSubMode === 'login' ? 'Sign In with Email' : 'Create Free Account'}
-                  </button>
-                </div>
+              <div className="mt-6 space-y-3">
+                <button
+                  onClick={() => signIn('google')}
+                  className="flex min-h-[48px] w-full items-center justify-center gap-2 rounded-2xl bg-gold px-4 text-sm font-semibold text-white shadow-sm hover:bg-gold-dark"
+                >
+                  Continue with Google
+                </button>
 
-                <div className="flex items-center gap-3 text-[11px] text-muted">
-                  <span className="h-px flex-1 bg-gold/15" />
-                  <span>or continue with</span>
-                  <span className="h-px flex-1 bg-gold/15" />
-                </div>
-
-                <div className="flex flex-col gap-3 sm:flex-row">
-                  <button
-                    onClick={() => signIn('google')}
-                    className="min-h-[44px] flex-1 rounded-2xl border border-gold/25 bg-elevated px-4 text-sm font-medium text-ivory hover:border-gold"
-                  >
-                    Continue with Google
-                  </button>
+                {isIosDevice && (
                   <button
                     onClick={() => signIn('apple')}
-                    className="min-h-[44px] flex-1 rounded-2xl border border-ivory/20 bg-white px-4 text-sm font-medium text-ivory hover:bg-obsidian"
+                    className="flex min-h-[48px] w-full items-center justify-center gap-2 rounded-2xl bg-ivory px-4 text-sm font-semibold text-white shadow-sm hover:opacity-95"
                   >
                     Continue with Apple
                   </button>
-                </div>
+                )}
+
+                <p className="text-center text-[11px] text-muted">
+                  {isIosDevice
+                    ? 'Sign in securely with Google or Apple on your iPhone.'
+                    : 'Fast, secure 1-tap sign in with Google.'}
+                </p>
 
                 <button
                   onClick={() => signIn('super_admin')}
-                  className="flex min-h-[42px] w-full items-center justify-center gap-2 rounded-2xl border border-gold/30 bg-obsidian px-4 text-xs font-medium text-gold hover:bg-elevated"
+                  className="mt-2 flex min-h-[42px] w-full items-center justify-center gap-2 rounded-2xl border border-gold/30 bg-obsidian px-4 text-xs font-medium text-gold hover:bg-elevated"
                 >
                   <Crown className="h-4 w-4" /> Sign in as Super Admin (View &amp; Manage All Modes)
                 </button>
