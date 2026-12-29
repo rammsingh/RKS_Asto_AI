@@ -1251,6 +1251,30 @@ export default function App() {
             },
           ];
           const activePersona = aiAstrologers.find((a) => a.slug === agentSlug) ?? aiAstrologers[0];
+          let savedProfile: {
+            name?: string;
+            gender?: string;
+            birthPlace?: string;
+            dob?: string;
+            tob?: string;
+            maritalStatus?: string;
+            occupation?: string;
+          } | null = null;
+          try {
+            const raw = localStorage.getItem('rks_default_profile');
+            if (raw) savedProfile = JSON.parse(raw);
+          } catch {
+            savedProfile = null;
+          }
+          const profileLines = [
+            (regName.trim() || savedProfile?.name) && ['Name', regName.trim() || savedProfile?.name],
+            (regDob || savedProfile?.dob) && ['Date of Birth', regDob || savedProfile?.dob],
+            (regTob || savedProfile?.tob) && ['Time of Birth', regTob || savedProfile?.tob],
+            (regPlace.trim() || savedProfile?.birthPlace) && ['Place of Birth', regPlace.trim() || savedProfile?.birthPlace],
+            (regGender !== 'Not Specified' ? regGender : savedProfile?.gender && savedProfile.gender !== 'Not Specified' ? savedProfile.gender : '') && ['Gender', regGender !== 'Not Specified' ? regGender : savedProfile?.gender],
+            (regOccupation !== 'Not Specified' ? regOccupation : savedProfile?.occupation && savedProfile.occupation !== 'Not Specified' ? savedProfile.occupation : '') && ['Profession', regOccupation !== 'Not Specified' ? regOccupation : savedProfile?.occupation],
+            (regMarital !== 'Not Specified' ? regMarital : savedProfile?.maritalStatus && savedProfile.maritalStatus !== 'Not Specified' ? savedProfile.maritalStatus : '') && ['Marital Status', regMarital !== 'Not Specified' ? regMarital : savedProfile?.maritalStatus],
+          ].filter(Boolean) as Array<[string, string]>;
 
           return (
             <div className="mx-auto max-w-5xl space-y-5">
@@ -1346,18 +1370,38 @@ export default function App() {
                   </button>
                 </div>
 
-                <div className="min-h-[260px] space-y-3">
+                <div className="min-h-[280px] space-y-3 rounded-2xl bg-obsidian/70 p-4">
+                  {/* Auto-shared Default Birth Details Bubble */}
+                  {profileLines.length > 0 && (
+                    <div className="ms-auto max-w-[82%] rounded-2xl rounded-tr-sm border border-amber-200 bg-amber-50 p-3.5 text-xs text-ivory shadow-sm">
+                      <div className="mb-1 text-[10px] font-bold uppercase tracking-wider text-amber-800">
+                        Shared Birth Profile
+                      </div>
+                      <div className="space-y-0.5">
+                        {profileLines.map(([label, value]) => (
+                          <div key={label}>
+                            <span className="text-muted">{label}:</span> <strong>{value}</strong>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+
+                  {/* Instant Warm Greeting Bubble */}
+                  <div className="max-w-[88%] rounded-2xl rounded-tl-sm border border-gold/15 bg-white p-3.5 text-xs leading-relaxed text-ivory shadow-sm sm:text-sm">
+                    <p>
+                      Namaste! As your <strong>{activePersona.name}</strong>, I&apos;m here to offer calm, thoughtful guidance tailored to your journey ahead. What&apos;s on your mind today?
+                    </p>
+                  </div>
+
                   {messages.length === 0 && (
-                    <div className="py-6 text-center">
-                      <Sparkles className="mx-auto h-7 w-7 text-gold/70" />
-                      <p className="mt-2 text-sm font-semibold text-ivory">Ask {activePersona.name} anything on your mind</p>
-                      <p className="mt-1 text-xs text-muted">Tap a quick question below to get started instantly.</p>
-                      <div className="mt-4 flex flex-wrap justify-center gap-2">
+                    <div className="pt-2">
+                      <div className="flex flex-wrap gap-2">
                         {activePersona.prompts.map((pr) => (
                           <button
                             key={pr}
                             onClick={() => setInput(pr)}
-                            className="rounded-full border border-gold/25 bg-obsidian px-3.5 py-1.5 text-xs font-medium text-gold hover:bg-elevated"
+                            className="rounded-full border border-gold/25 bg-white px-3.5 py-1.5 text-xs font-medium text-gold shadow-sm hover:bg-elevated"
                           >
                             “{pr}”
                           </button>
@@ -1414,6 +1458,26 @@ export default function App() {
                     {userId ? 'Send' : 'Sign In'}
                   </button>
                 </div>
+
+                {/* Bottom Remaining Quota Bar (matches clean AstroSage bar, zero free voice) */}
+                <div
+                  className={`mt-3 flex flex-wrap items-center justify-between gap-2 rounded-xl px-4 py-2 text-xs font-semibold text-white ${
+                    remaining > 1 ? 'bg-emerald-600' : remaining === 1 ? 'bg-amber-600' : 'bg-gold'
+                  }`}
+                >
+                  <span>
+                    {remaining > 0
+                      ? `Remaining Free Questions: ${remaining}`
+                      : 'Free questions used — upgrade to continue chatting'}
+                  </span>
+                  <button
+                    onClick={() => setTab('pricing')}
+                    className="rounded-lg bg-white/20 px-2.5 py-1 text-[11px] font-semibold text-white hover:bg-white/30"
+                  >
+                    View Plans →
+                  </button>
+                </div>
+
                 <p className="mt-3 text-center text-[11px] text-muted">
                   You are chatting with an AI companion — not a human, doctor, or therapist.
                 </p>
