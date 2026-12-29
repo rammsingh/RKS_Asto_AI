@@ -259,20 +259,30 @@ export const AI_ASTROLOGERS: AiAstrologerPersona[] = [
   },
 ];
 
-// Deterministic expansion to exact 200 specialized AI Astrologers (zero fake ratings/followers)
-const EXTRA_PREFIXES = ['', 'Acharya ', 'Pt. ', 'Guide ', 'Dr. '];
-const EXTRA_FIRST = [
+// Deterministic expansion to EXACT 200 specialized AI Astrologers:
+// 75 Female (9 flagship + 66 generated) + 125 Male (8 flagship + 117 generated) = 200
+const MALE_PREFIXES = ['', 'Acharya ', 'Pt. ', 'Guide ', 'Dr. '];
+const FEMALE_PREFIXES = ['', 'Guide ', 'Dr. ', 'Acharya '];
+
+const MALE_FIRST = [
   'Aarav', 'Aditya', 'Ajay', 'Akash', 'Alok', 'Amit', 'Anil', 'Ankur', 'Arjun', 'Ashok',
   'Atul', 'Bhaskar', 'Deepak', 'Devendra', 'Dinesh', 'Gaurav', 'Girish', 'Harish', 'Hemant', 'Jagdish',
-  'Kailash', 'Kiran', 'Kishore', 'Mahesh', 'Manish', 'Manoj', 'Mohit', 'Mukesh', 'Narendra', 'Naresh',
-  'Nikhil', 'Nitin', 'Pankaj', 'Prakash', 'Praveen', 'Rajesh', 'Ramesh', 'Ravi', 'Rohit', 'Sachin',
-  'Sandeep', 'Sanjay', 'Santosh', 'Satish', 'Saurabh', 'Shankar', 'Shivam', 'Subhash', 'Sunil', 'Suresh',
+  'Kailash', 'Kishore', 'Mahesh', 'Manish', 'Manoj', 'Mohit', 'Mukesh', 'Narendra', 'Naresh', 'Nikhil',
+  'Nitin', 'Pankaj', 'Prakash', 'Praveen', 'Rajesh', 'Ramesh', 'Ravi', 'Rohit', 'Sachin', 'Sandeep',
+  'Sanjay', 'Santosh', 'Satish', 'Saurabh', 'Shankar', 'Shivam', 'Subhash', 'Sunil', 'Suresh', 'Umesh',
+  'Varun', 'Vijay', 'Vinod', 'Vivek', 'Yash', 'Yogesh', 'Raghav', 'Pranav', 'Siddharth', 'Harsh',
+];
+
+const FEMALE_FIRST = [
   'Aditi', 'Anjali', 'Archana', 'Bhavna', 'Deepika', 'Divya', 'Ekta', 'Gargi', 'Geeta', 'Hema',
   'Indira', 'Jaya', 'Jyoti', 'Kamala', 'Kanchan', 'Komal', 'Lakshmi', 'Lata', 'Madhu', 'Mala',
   'Mamta', 'Meenakshi', 'Neha', 'Nisha', 'Padma', 'Pallavi', 'Pooja', 'Prabha', 'Preeti', 'Priya',
   'Radha', 'Ragini', 'Rashmi', 'Rekha', 'Renu', 'Richa', 'Ritu', 'Sadhna', 'Sarita', 'Seema',
   'Shalini', 'Shikha', 'Shobha', 'Sneha', 'Sonia', 'Sudha', 'Suman', 'Sunita', 'Swati', 'Vandana',
+  'Aishwarya', 'Aparna', 'Chitra', 'Damini', 'Garima', 'Ishita', 'Kirti', 'Kritika', 'Madhuri', 'Nandita',
+  'Neelam', 'Nikita', 'Parvati', 'Shruti', 'Smriti', 'Tanvi',
 ];
+
 const EXTRA_LAST = [
   'Sharma', 'Verma', 'Shastri', 'Joshi', 'Kulkarni', 'Iyer', 'Nair', 'Rao', 'Patel', 'Desai',
   'Mishra', 'Tiwari', 'Dubey', 'Pandey', 'Tripathi', 'Chaturvedi', 'Bhatt', 'Trivedi', 'Deshmukh', 'Sawant',
@@ -323,13 +333,20 @@ const ACCENT_POOL = [
   'from-[#A16207] to-[#854D0E]',
 ];
 
-const BASE_COUNT = AI_ASTROLOGERS.length;
-const NEEDED = 200 - BASE_COUNT;
+const BASE_COUNT = AI_ASTROLOGERS.length; // 17 flagship (9 female + 8 male)
+const FEMALE_TO_ADD = 66;                 // 9 + 66 = 75 total female AI Astrologers
+const MALE_TO_ADD = 117;                  // 8 + 117 = 125 total male AI Astrologers
 
-for (let i = 0; i < NEEDED; i++) {
-  const first = EXTRA_FIRST[i % EXTRA_FIRST.length];
+for (let i = 0; i < FEMALE_TO_ADD + MALE_TO_ADD; i++) {
+  const isFemale = i < FEMALE_TO_ADD;
+  const localIdx = isFemale ? i : i - FEMALE_TO_ADD;
+  const first = isFemale
+    ? FEMALE_FIRST[localIdx % FEMALE_FIRST.length]
+    : MALE_FIRST[localIdx % MALE_FIRST.length];
   const last = EXTRA_LAST[(i * 7 + Math.floor(i / 5)) % EXTRA_LAST.length];
-  const prefix = EXTRA_PREFIXES[(i * 3) % EXTRA_PREFIXES.length];
+  const prefix = isFemale
+    ? FEMALE_PREFIXES[localIdx % FEMALE_PREFIXES.length]
+    : MALE_PREFIXES[(localIdx * 3) % MALE_PREFIXES.length];
   const name = `${prefix}${first} ${last}`.trim();
   const discipline = DISCIPLINE_POOL[i % DISCIPLINE_POOL.length];
   const langList = LANG_SETS[i % LANG_SETS.length];
