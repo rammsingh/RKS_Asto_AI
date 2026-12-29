@@ -1600,47 +1600,81 @@ export default function App() {
                 </button>
               </div>
 
-              {/* Search & Specialty / Language Filter Bar */}
-              <div className="grid gap-2.5 rounded-2xl border border-gold/20 bg-slatecard p-4 shadow-sm sm:grid-cols-3">
-                <input
-                  value={aiQuery}
-                  onChange={(e) => setAiQuery(e.target.value)}
-                  placeholder="Search AI astrologer, KP, Lal Kitab, Tarot..."
-                  className="min-h-[42px] rounded-xl border border-gold/20 bg-obsidian px-3 text-xs text-ivory outline-none focus:border-gold"
-                />
-                <select
-                  value={aiDiscipline}
-                  onChange={(e) => setAiDiscipline(e.target.value)}
-                  className="min-h-[42px] rounded-xl border border-gold/20 bg-obsidian px-3 text-xs text-ivory outline-none focus:border-gold"
-                >
-                  {AI_DISCIPLINES.map((d) => (
-                    <option key={d} value={d}>{d === 'All' ? `All Specialties (${AI_ASTROLOGERS.length} Experts)` : d}</option>
-                  ))}
-                </select>
-                <select
-                  value={aiLang}
-                  onChange={(e) => setAiLang(e.target.value)}
-                  className="min-h-[42px] rounded-xl border border-gold/20 bg-obsidian px-3 text-xs text-ivory outline-none focus:border-gold"
-                >
-                  {AI_LANGUAGES.map((l) => (
-                    <option key={l} value={l}>{l === 'All' ? 'All Languages' : l}</option>
-                  ))}
-                </select>
-              </div>
+              {/* Left Filter Sidebar (Expertise + Language checkboxes) + Right 3-Column AI Astrologers Grid */}
+              <div className="flex flex-col gap-5 lg:flex-row lg:items-start">
+                <aside className="w-full shrink-0 space-y-4 rounded-2xl border border-gold/20 bg-slatecard p-4 shadow-sm lg:sticky lg:top-20 lg:w-60">
+                  <div className="flex items-center justify-between">
+                    <span className="text-sm font-bold text-ivory">Filter</span>
+                    {(aiDiscipline !== 'All' || aiLang !== 'All' || aiQuery || showSavedAiOnly) && (
+                      <button
+                        onClick={() => {
+                          setAiDiscipline('All');
+                          setAiLang('All');
+                          setAiQuery('');
+                          setShowSavedAiOnly(false);
+                        }}
+                        className="text-[11px] font-semibold text-gold hover:underline"
+                      >
+                        Clear All
+                      </button>
+                    )}
+                  </div>
 
-              {/* 17 Specialized AI Astrologer Cards (3-column expert-style grid) */}
-              <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-muted">
-                <span>Showing <strong className="text-ivory">{filteredAi.length}</strong> specialized AI guides</span>
-                <button
-                  onClick={() => setShowSavedAiOnly((v) => !v)}
-                  className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-[11px] font-semibold transition ${
-                    showSavedAiOnly ? 'border-gold bg-gold text-white' : 'border-gold/25 bg-white text-gold'
-                  }`}
-                >
-                  <Bookmark className="h-3.5 w-3.5" /> Saved ({savedAi.length})
-                </button>
-              </div>
-              <div className="grid gap-3.5 sm:grid-cols-2 lg:grid-cols-3">
+                  <input
+                    value={aiQuery}
+                    onChange={(e) => setAiQuery(e.target.value)}
+                    placeholder="Search name or skill..."
+                    className="min-h-[38px] w-full rounded-xl border border-gold/20 bg-obsidian px-3 text-xs text-ivory outline-none focus:border-gold"
+                  />
+
+                  <div className="space-y-2 border-t border-gold/10 pt-3">
+                    <div className="text-xs font-bold text-ivory">Expertise</div>
+                    <div className="max-h-56 space-y-1.5 overflow-y-auto pr-1 text-xs">
+                      {AI_DISCIPLINES.filter((d) => d !== 'All').map((d) => (
+                        <label key={d} className="flex cursor-pointer items-center gap-2 text-ivory hover:text-gold">
+                          <input
+                            type="checkbox"
+                            checked={aiDiscipline === d}
+                            onChange={() => setAiDiscipline((cur) => (cur === d ? 'All' : d))}
+                            className="h-3.5 w-3.5 accent-[#C62828]"
+                          />
+                          <span>{d}</span>
+                        </label>
+                      ))}
+                    </div>
+                  </div>
+
+                  <div className="space-y-2 border-t border-gold/10 pt-3">
+                    <div className="text-xs font-bold text-ivory">Language</div>
+                    <div className="max-h-48 space-y-1.5 overflow-y-auto pr-1 text-xs">
+                      {AI_LANGUAGES.filter((l) => l !== 'All').map((l) => (
+                        <label key={l} className="flex cursor-pointer items-center gap-2 text-ivory hover:text-gold">
+                          <input
+                            type="checkbox"
+                            checked={aiLang === l}
+                            onChange={() => setAiLang((cur) => (cur === l ? 'All' : l))}
+                            className="h-3.5 w-3.5 accent-[#C62828]"
+                          />
+                          <span>{l}</span>
+                        </label>
+                      ))}
+                    </div>
+                  </div>
+                </aside>
+
+                <div className="min-w-0 flex-1 space-y-4">
+                  <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-muted">
+                    <span>Showing <strong className="text-ivory">{filteredAi.length}</strong> of {AI_ASTROLOGERS.length} AI guides</span>
+                    <button
+                      onClick={() => setShowSavedAiOnly((v) => !v)}
+                      className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-[11px] font-semibold transition ${
+                        showSavedAiOnly ? 'border-gold bg-gold text-white' : 'border-gold/25 bg-white text-gold'
+                      }`}
+                    >
+                      <Bookmark className="h-3.5 w-3.5" /> Saved ({savedAi.length})
+                    </button>
+                  </div>
+                  <div className="grid gap-3.5 sm:grid-cols-2 xl:grid-cols-3">
                 {filteredAi.slice(0, aiVisibleCount).map((a) => {
                   const selected = agentSlug === a.slug;
                   const isSaved = savedAi.includes(a.slug);
@@ -1730,6 +1764,8 @@ export default function App() {
                   </button>
                 </div>
               )}
+                </div>
+              </div>
 
               {/* Active Chat Window */}
               <div id="ai-chat-window" className="scroll-mt-24 rounded-3xl border border-gold/20 bg-slatecard p-5 shadow-sm">
