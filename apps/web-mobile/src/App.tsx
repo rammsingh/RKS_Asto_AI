@@ -80,10 +80,10 @@ function detectLocalCountry(): 'IN' | 'GLOBAL' {
 }
 
 const TIERS = [
-  { code: 'free', name: 'S0 · Free Discovery', inr: '₹0', usd: '$0', desc: 'Kundli, Panchang & 5 lifetime AI Qs (no free voice)' },
-  { code: 'starter', name: 'S1 · Starter Clarity', inr: '₹199/mo', usd: '$4.99/mo', desc: '40 AI Qs/mo · 3m Sarvam / 2m Eleven · 3 Vault profiles' },
-  { code: 'pro', name: 'S2 · Pro Executive', inr: '₹699/mo', usd: '$19.99/mo', desc: '100 AI Qs/mo · 15m voice/mo · 25 Vault profiles · Clarity Mode' },
-  { code: 'session_1to1', name: 'S3 · 1:1 Master Session', inr: '₹5,000', usd: '$120', desc: '45–60m live non-recorded video + 12-mo blueprint PDF' },
+  { code: 'free', name: 'S0 · Free Discovery', inr: '₹0', usd: '$0', desc: 'Kundli, Panchang & 5 lifetime AI Qs' },
+  { code: 'starter', name: 'S1 · Starter Clarity', inr: '₹199/mo', usd: '$4.99/mo', desc: '40 AI Qs/mo · 1-to-1 voice preview in all languages · 3 Vault profiles' },
+  { code: 'pro', name: 'S2 · Pro Executive', inr: '₹699/mo', usd: '$19.99/mo', desc: '100 AI Qs/mo · 1-to-1 voice conversation in all languages · 25 Vault profiles · Clarity Mode' },
+  { code: 'session_1to1', name: 'S3 · 1:1 Master Session', inr: '₹5,000', usd: '$120', desc: '45–60m 1-to-1 live voice conversation in all languages + 12-mo blueprint PDF' },
 ];
 
 const ADMIN_DEMO_ID = '00000000-0000-4000-8000-000000000001';
@@ -572,9 +572,9 @@ export default function App() {
         {/* Master Scholars (S3) */}
         {tab === 'scholars' && (
           <div className="mx-auto max-w-3xl space-y-4">
-            <h2 className="text-lg font-semibold text-gold">1:1 Master Scholars (Non-Recorded Live Video)</h2>
+            <h2 className="text-lg font-semibold text-gold">1:1 Master Scholars (Live Voice Conversation)</h2>
             <p className="text-sm text-muted">
-              External billing under Apple Guideline 3.1.3(d). 50/50 split with 7-day dispute hold and CA-configured Section 393 TDS.
+              Private, real-time 1-to-1 voice conversation in your preferred language.
             </p>
             <div className="grid gap-4 sm:grid-cols-2">
               {scholars.map((s) => (
