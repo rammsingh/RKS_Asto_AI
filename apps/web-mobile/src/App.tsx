@@ -24,6 +24,7 @@ import {
 import { VedicHub, type HubSection } from './components/VedicHub';
 import { PlaceAutocomplete } from './components/PlaceAutocomplete';
 import { AdSlot } from './components/AdSlot';
+import { PersonaAvatar } from './components/PersonaAvatar';
 import { RASHIFAL_2027 } from './data/vedicHubData';
 import { AI_ASTROLOGERS, AI_DISCIPLINES, AI_LANGUAGES } from './data/aiAstrologers';
 
@@ -1604,9 +1605,7 @@ export default function App() {
                       <div>
                         <div className="flex items-start justify-between gap-2">
                           <div className="flex items-center gap-3">
-                            <div className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-gradient-to-br ${a.accent} text-sm font-bold text-white shadow-sm ring-2 ring-white`}>
-                              {a.initials}
-                            </div>
+                            <PersonaAvatar slug={a.slug} name={a.name} size="lg" />
                             <div>
                               <div className="text-sm font-bold text-ivory">{a.name}</div>
                               <div className="text-[11px] font-semibold text-gold">{a.discipline}</div>
@@ -1646,9 +1645,12 @@ export default function App() {
               {/* Active Chat Window */}
               <div id="ai-chat-window" className="scroll-mt-24 rounded-3xl border border-gold/20 bg-slatecard p-5 shadow-sm">
                 <div className="mb-3 flex flex-wrap items-center justify-between gap-2 border-b border-gold/10 pb-3">
-                  <div>
-                    <div className="text-sm font-bold text-ivory">Chatting with {activePersona.name}</div>
-                    <div className="text-[11px] text-muted">{activePersona.specialty} · {activePersona.langs}</div>
+                  <div className="flex items-center gap-3">
+                    <PersonaAvatar slug={activePersona.slug} name={activePersona.name} size="md" />
+                    <div>
+                      <div className="text-sm font-bold text-ivory">Chatting with {activePersona.name}</div>
+                      <div className="text-[11px] text-muted">{activePersona.specialty} · {activePersona.langs}</div>
+                    </div>
                   </div>
                   <button
                     onClick={() => setTab('pricing')}
