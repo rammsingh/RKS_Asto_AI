@@ -180,6 +180,10 @@ export default function App() {
   const [panchang, setPanchang] = useState<Record<string, string | number> | null>(null);
   const [scholars, setScholars] = useState<ScholarItem[]>([]);
   const [selectedRashi, setSelectedRashi] = useState(RASHI_LIST[0].id);
+  const [quickName, setQuickName] = useState('');
+  const [quickDob, setQuickDob] = useState('1995-05-15');
+  const [quickTob, setQuickTob] = useState('09:30');
+  const [quickCity, setQuickCity] = useState('New Delhi');
   const [expertQuery, setExpertQuery] = useState('');
   const [expertDiscipline, setExpertDiscipline] = useState('All');
   const [expertLang, setExpertLang] = useState('All');
@@ -736,10 +740,91 @@ export default function App() {
           </section>
         )}
 
-        {/* HOME */}
+        {/* HOME — Clean AstroSage-inspired layout (Zero Ads, Zero Clutter) */}
         {tab === 'home' && (
           <div className="space-y-6">
-            {/* Quick Tools Grid (AstroSage-inspired, clean & ad-free) */}
+            {/* Hero Banner + Iconic Quick Free Kundli Form */}
+            <section className="grid gap-6 rounded-3xl bg-gradient-to-br from-gold to-gold-dark p-6 text-white shadow-md lg:grid-cols-12 lg:items-center lg:p-8">
+              <div className="space-y-4 lg:col-span-7">
+                <span className="inline-flex items-center gap-1.5 rounded-full bg-white/15 px-3 py-1 text-[11px] font-medium text-white">
+                  <Sparkles className="h-3.5 w-3.5" /> Free · Private · Zero Ads
+                </span>
+                <h1 className="text-2xl font-bold leading-tight sm:text-3xl">
+                  Your Daily Vedic Astrology &amp; Calm Life Guide
+                </h1>
+                <p className="max-w-xl text-sm text-white/90">
+                  Instant birth charts, today&apos;s Panchang, positive Rashifal, and private 1-to-1 voice conversations with AI guides or verified experts in 17 languages.
+                </p>
+                <div className="flex flex-wrap gap-3 pt-1">
+                  <button
+                    onClick={() => setTab('chat')}
+                    className="min-h-[44px] rounded-xl bg-white px-5 text-sm font-semibold text-gold shadow-sm hover:bg-obsidian"
+                  >
+                    Ask AI Guide Free
+                  </button>
+                  <button
+                    onClick={() => setTab('scholars')}
+                    className="min-h-[44px] rounded-xl border border-white/40 bg-white/10 px-5 text-sm font-semibold text-white hover:bg-white/20"
+                  >
+                    Talk to Verified Experts
+                  </button>
+                </div>
+              </div>
+
+              {/* Quick Free Kundli Mini-Form */}
+              <div className="rounded-2xl bg-white p-5 text-ivory shadow-sm lg:col-span-5">
+                <div className="text-sm font-bold text-gold">Free Instant Kundli</div>
+                <p className="mt-0.5 text-[11px] text-muted">Enter birth details to get started in seconds</p>
+                <div className="mt-3 space-y-2.5">
+                  <input
+                    value={quickName}
+                    onChange={(e) => setQuickName(e.target.value)}
+                    placeholder="Full Name"
+                    className="min-h-[40px] w-full rounded-xl border border-gold/20 bg-obsidian px-3 text-xs outline-none focus:border-gold"
+                  />
+                  <div className="grid grid-cols-2 gap-2">
+                    <input
+                      type="date"
+                      value={quickDob}
+                      onChange={(e) => setQuickDob(e.target.value)}
+                      className="min-h-[40px] w-full rounded-xl border border-gold/20 bg-obsidian px-3 text-xs outline-none focus:border-gold"
+                    />
+                    <input
+                      type="time"
+                      value={quickTob}
+                      onChange={(e) => setQuickTob(e.target.value)}
+                      className="min-h-[40px] w-full rounded-xl border border-gold/20 bg-obsidian px-3 text-xs outline-none focus:border-gold"
+                    />
+                  </div>
+                  <input
+                    value={quickCity}
+                    onChange={(e) => setQuickCity(e.target.value)}
+                    placeholder="Birth City"
+                    className="min-h-[40px] w-full rounded-xl border border-gold/20 bg-obsidian px-3 text-xs outline-none focus:border-gold"
+                  />
+                  <button
+                    onClick={() => {
+                      setVName(quickName.trim() || 'My Chart');
+                      setVDob(quickDob);
+                      setVPlace(quickCity || 'New Delhi');
+                      if (!userId) {
+                        setAuthSubMode('register');
+                        setTab('auth');
+                        notify('Sign in quickly with Google to save your free birth chart!');
+                      } else {
+                        setTab('vault');
+                        loadVault();
+                      }
+                    }}
+                    className="min-h-[42px] w-full rounded-xl bg-gold text-xs font-semibold text-white hover:bg-gold-dark"
+                  >
+                    Get Free Kundli →
+                  </button>
+                </div>
+              </div>
+            </section>
+
+            {/* Quick Tools Grid */}
             <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
               {[
                 { label: 'Free Kundli', sub: 'Instant Birth Chart', target: 'vault' as Tab, icon: Sparkles },
@@ -811,6 +896,46 @@ export default function App() {
                   </div>
                 );
               })()}
+            </div>
+
+            {/* Top Verified Experts Preview */}
+            {scholars.length > 0 && (
+              <div className="rounded-3xl border border-gold/20 bg-slatecard p-6 shadow-sm">
+                <div className="flex items-center justify-between">
+                  <div>
+                    <h2 className="text-base font-semibold text-ivory">Talk to Verified Experts</h2>
+                    <p className="text-xs text-muted">Private 1-to-1 voice conversation in all languages</p>
+                  </div>
+                  <button onClick={() => setTab('scholars')} className="text-xs font-semibold text-gold hover:underline">
+                    View All →
+                  </button>
+                </div>
+                <div className="mt-4 grid gap-3 sm:grid-cols-3">
+                  {scholars.slice(0, 3).map((s) => (
+                    <div key={s.id} className="rounded-2xl border border-gold/15 bg-obsidian p-4">
+                      <div className="flex items-center justify-between gap-2">
+                        <div className="truncate text-sm font-semibold text-ivory">{s.displayName}</div>
+                        <span className={`shrink-0 text-[10px] font-medium ${s.availability === 'online' ? 'text-emerald-600' : 'text-amber-600'}`}>
+                          ● {s.availability === 'online' ? 'Online' : 'Busy'}
+                        </span>
+                      </div>
+                      <div className="mt-1 text-[11px] text-gold">{s.disciplines.join(' · ')}</div>
+                      <div className="mt-2 flex items-center justify-between text-xs">
+                        <span className="font-semibold text-ivory">{currency === 'INR' ? `₹${s.sessionFeeInr.toLocaleString('en-IN')}` : `$${s.sessionFeeUsd}`}</span>
+                        <button onClick={() => setTab('scholars')} className="font-semibold text-gold hover:underline">Connect</button>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {/* Clean Trust Strip */}
+            <div className="grid grid-cols-2 gap-3 rounded-2xl border border-gold/15 bg-elevated p-4 text-center text-xs sm:grid-cols-4">
+              <div><div className="font-semibold text-gold">100% Ad-Free</div><div className="text-[11px] text-muted">Clean, calm experience</div></div>
+              <div><div className="font-semibold text-gold">Private &amp; Secure</div><div className="text-[11px] text-muted">Your data stays yours</div></div>
+              <div><div className="font-semibold text-gold">17 Languages</div><div className="text-[11px] text-muted">India, UK &amp; US</div></div>
+              <div><div className="font-semibold text-gold">Verified Experts</div><div className="text-[11px] text-muted">Calm, honest guidance</div></div>
             </div>
           </div>
         )}
