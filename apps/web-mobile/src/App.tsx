@@ -1710,8 +1710,8 @@ export default function App() {
               </button>
             </div>
 
-            <div className="grid gap-4 sm:grid-cols-2">
-              {scholars
+            {(() => {
+              const filteredScholars = scholars
                 .filter((s) => {
                   if (showSavedOnly && !savedExperts.includes(s.id)) return false;
                   const q = expertQuery.trim().toLowerCase();
@@ -1724,8 +1724,38 @@ export default function App() {
                   if (expertSort === 'experience') return (b.experienceYears ?? 0) - (a.experienceYears ?? 0);
                   if (expertSort === 'price') return (currency === 'INR' ? a.sessionFeeInr - b.sessionFeeInr : a.sessionFeeUsd - b.sessionFeeUsd);
                   return b.avgRating - a.avgRating;
-                })
-                .map((s) => {
+                });
+
+              if (filteredScholars.length === 0) {
+                return (
+                  <div className="rounded-2xl border border-gold/20 bg-elevated p-8 text-center">
+                    <Bookmark className="mx-auto h-8 w-8 text-gold/70" />
+                    <div className="mt-2 text-sm font-semibold text-ivory">
+                      {showSavedOnly ? 'You have not saved any expert yet' : 'No matching experts found'}
+                    </div>
+                    <p className="mt-1 text-xs text-muted">
+                      {showSavedOnly
+                        ? 'Tap the bookmark icon on any certified expert card to find them quickly here.'
+                        : 'Try clearing your search or selecting a different language or specialty.'}
+                    </p>
+                    <button
+                      onClick={() => {
+                        setShowSavedOnly(false);
+                        setExpertQuery('');
+                        setExpertDiscipline('All');
+                        setExpertLang('All');
+                      }}
+                      className="mt-4 rounded-xl bg-gold px-4 py-2 text-xs font-semibold text-white hover:bg-gold-dark"
+                    >
+                      Browse All Certified Experts
+                    </button>
+                  </div>
+                );
+              }
+
+              return (
+                <div className="grid gap-4 sm:grid-cols-2">
+                  {filteredScholars.map((s) => {
                   const status = s.availability ?? 'online';
                   const isSaved = savedExperts.includes(s.id);
                   const statusCls =
@@ -1797,8 +1827,10 @@ export default function App() {
                       </div>
                     </div>
                   );
-                })}
-            </div>
+                  })}
+                </div>
+              );
+            })()}
           </div>
         )}
 
