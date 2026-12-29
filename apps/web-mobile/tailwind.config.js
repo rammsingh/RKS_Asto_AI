@@ -7,16 +7,16 @@ export default {
         sans: ['"Plus Jakarta Sans"', 'Inter', '"Noto Sans Devanagari"', 'system-ui', 'sans-serif'],
       },
       colors: {
-        // Matched to https://rksglobal.co.in/about
-        obsidian: '#F5F8FC',   // Soft ice-white page canvas
-        slatecard: '#FFFFFF',  // Clean white card surface
-        elevated: '#EEF4FB',   // Soft RKS blue-tint surface
-        gold: '#0E64C8',       // Exact RKS Global AI primary blue
-        'gold-dark': '#0A63C2',// Deep hover blue
-        'rks-cyan': '#00F2FF', // Brand accent cyan
-        'rks-border': '#A6BED9',
-        ivory: '#0F172A',      // Crisp deep slate primary text
-        muted: '#475569',      // Readable muted slate text
+        // Auspicious Light Yellow & Red Hindu-inspired theme
+        obsidian: '#FFFDF2',   // Soft light yellow / haldi-cream page canvas
+        slatecard: '#FFFFFF',  // Crisp warm white card surface
+        elevated: '#FFF3C4',   // Soft golden light yellow highlight surface
+        gold: '#C62828',       // Auspicious vermilion / kumkum red primary
+        'gold-dark': '#9E1F1F',// Deep maroon-red hover / gradient end
+        'rks-saffron': '#E69F00', // Warm saffron-yellow secondary accent
+        'rks-border': '#F0D58C',  // Soft golden border accent
+        ivory: '#2D1414',      // Rich deep maroon-brown readable text
+        muted: '#7A5A4A',      // Warm readable muted taupe text
       },
     },
   },

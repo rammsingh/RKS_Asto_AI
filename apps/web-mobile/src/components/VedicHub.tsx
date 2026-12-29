@@ -196,7 +196,7 @@ export function VedicHub({
   });
 
   const catMeta: Record<CalendarCategory, { label: string; badge: string }> = {
-    festival: { label: 'Festival', badge: 'bg-blue-50 text-gold border-gold/25' },
+    festival: { label: 'Festival', badge: 'bg-amber-50 text-gold border-gold/25' },
     vrat: { label: 'Vrat / Ekadashi', badge: 'bg-amber-50 text-amber-700 border-amber-200' },
     lunar: { label: 'Purnima / Amavasya', badge: 'bg-indigo-50 text-indigo-700 border-indigo-200' },
     national: { label: 'National Day', badge: 'bg-emerald-50 text-emerald-700 border-emerald-200' },
@@ -232,7 +232,7 @@ export function VedicHub({
       {/* 1. FREE KUNDLI */}
       {section === 'kundli' && (
         <div className="space-y-5">
-          <div className="rounded-3xl bg-gradient-to-br from-[#0E64C8] to-[#0A4E9E] p-6 text-white shadow-sm">
+          <div className="rounded-3xl bg-gradient-to-br from-[#C62828] to-[#9E1F1F] p-6 text-white shadow-sm">
             <h1 className="text-2xl font-bold">Free Vedic Kundli (Birth Chart)</h1>
             <p className="mt-1 text-xs text-white/90 sm:text-sm">
               Generate your Lagna, Moon Sign, Nakshatra, and Navamsa (D9) insights instantly — completely ad-free and private.
@@ -296,7 +296,7 @@ export function VedicHub({
       {/* 2. KUNDLI MATCHING */}
       {section === 'matching' && (
         <div className="space-y-5">
-          <div className="rounded-3xl bg-gradient-to-br from-[#0E64C8] to-[#0A4E9E] p-6 text-white shadow-sm">
+          <div className="rounded-3xl bg-gradient-to-br from-[#C62828] to-[#9E1F1F] p-6 text-white shadow-sm">
             <h1 className="text-2xl font-bold">Kundli Matching — Harmony Check</h1>
             <p className="mt-1 text-xs text-white/90 sm:text-sm">Explore positive communication &amp; compatibility insights based on Moon signs (Rashi) — calm and constructive, never fear-based.</p>
           </div>
@@ -340,7 +340,7 @@ export function VedicHub({
       {/* 3. AAJ KA PANCHANG */}
       {section === 'panchang' && (
         <div className="space-y-5">
-          <div className="rounded-3xl bg-gradient-to-br from-[#0E64C8] to-[#0A4E9E] p-6 text-white shadow-sm">
+          <div className="rounded-3xl bg-gradient-to-br from-[#C62828] to-[#9E1F1F] p-6 text-white shadow-sm">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div>
                 <h1 className="text-2xl font-bold">Aaj Ka Panchang (Daily Almanac)</h1>
@@ -431,7 +431,7 @@ export function VedicHub({
       {/* 4. 2027 CALENDAR & 5. FESTIVALS */}
       {(section === 'calendar' || section === 'festivals') && (
         <div className="space-y-5">
-          <div className="rounded-3xl bg-gradient-to-br from-[#0E64C8] to-[#0A4E9E] p-6 text-white shadow-sm">
+          <div className="rounded-3xl bg-gradient-to-br from-[#C62828] to-[#9E1F1F] p-6 text-white shadow-sm">
             <h1 className="text-2xl font-bold">{section === 'festivals' ? 'Major Indian Festivals — 2027' : 'Festivals, Vrats & Lunar Dates — 2027'}</h1>
             <p className="mt-1 max-w-2xl text-xs text-white/90 sm:text-sm">Browse dates across all 12 months. Tap &ldquo;Ask AI&rdquo; on any occasion for calm traditions and meaning.</p>
           </div>
@@ -491,7 +491,7 @@ export function VedicHub({
       {/* 6. GOCHAR (PLANETARY TRANSITS) */}
       {section === 'gochar' && (
         <div className="space-y-5">
-          <div className="rounded-3xl bg-gradient-to-br from-[#0E64C8] to-[#0A4E9E] p-6 text-white shadow-sm">
+          <div className="rounded-3xl bg-gradient-to-br from-[#C62828] to-[#9E1F1F] p-6 text-white shadow-sm">
             <h1 className="text-2xl font-bold">Graha Gochar (Planetary Transits — 2027)</h1>
             <p className="mt-1 text-xs text-white/90 sm:text-sm">Understand major slow &amp; fast planetary rhythms in calm, practical language.</p>
           </div>
@@ -514,7 +514,7 @@ export function VedicHub({
       {/* 7. 12 RASHI PROFILES */}
       {section === 'rashi' && (
         <div className="space-y-5">
-          <div className="rounded-3xl bg-gradient-to-br from-[#0E64C8] to-[#0A4E9E] p-6 text-white shadow-sm">
+          <div className="rounded-3xl bg-gradient-to-br from-[#C62828] to-[#9E1F1F] p-6 text-white shadow-sm">
             <h1 className="text-2xl font-bold">12 Rashi (Zodiac Sign) Profiles</h1>
             <p className="mt-1 text-xs text-white/90 sm:text-sm">Elements, ruling planets, core strengths, and everyday balance tips for every Moon sign.</p>
           </div>
@@ -536,7 +536,7 @@ export function VedicHub({
       {/* 8. LAL KITAB & SIMPLE UPAY */}
       {section === 'lalkitab' && (
         <div className="space-y-5">
-          <div className="rounded-3xl bg-gradient-to-br from-[#0E64C8] to-[#0A4E9E] p-6 text-white shadow-sm">
+          <div className="rounded-3xl bg-gradient-to-br from-[#C62828] to-[#9E1F1F] p-6 text-white shadow-sm">
             <h1 className="text-2xl font-bold">Lal Kitab &amp; Simple Upay (Everyday Practices)</h1>
             <p className="mt-1 max-w-2xl text-xs text-white/90 sm:text-sm">Calm, practical, zero-fear traditional habits centered on kindness, gratitude, cleanliness, and mindfulness — no costly rituals or superstition.</p>
           </div>
@@ -562,7 +562,7 @@ export function VedicHub({
       {/* 9. FREE CALCULATORS */}
       {section === 'calculators' && (
         <div className="space-y-5">
-          <div className="rounded-3xl bg-gradient-to-br from-[#0E64C8] to-[#0A4E9E] p-6 text-white shadow-sm">
+          <div className="rounded-3xl bg-gradient-to-br from-[#C62828] to-[#9E1F1F] p-6 text-white shadow-sm">
             <h1 className="text-2xl font-bold">Free Vedic &amp; Numerology Calculators</h1>
             <p className="mt-1 text-xs text-white/90 sm:text-sm">Quick, private tools for personal reflection — zero ads and zero data sent externally.</p>
           </div>

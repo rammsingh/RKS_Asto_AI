@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128">
+  <defs>
+    <radialGradient id="haldiBg" cx="50%" cy="45%" r="55%">
+      <stop offset="0%" stop-color="#FFFDF2"/>
+      <stop offset="100%" stop-color="#FFE8A3"/>
+    </radialGradient>
+    <linearGradient id="kumkumRed" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#D32F2F"/>
+      <stop offset="100%" stop-color="#9E1F1F"/>
+    </linearGradient>
+    <linearGradient id="saffronGold" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#F6B93B"/>
+      <stop offset="100%" stop-color="#D97706"/>
+    </linearGradient>
+  </defs>
+  <!-- Outer auspicious circle -->
+  <circle cx="64" cy="64" r="60" fill="url(#haldiBg)" stroke="url(#kumkumRed)" stroke-width="5"/>
+  <circle cx="64" cy="64" r="51" fill="none" stroke="url(#saffronGold)" stroke-width="1.5" stroke-dasharray="4 4"/>
+  <!-- Kumkum red crescent moon -->
+  <path d="M74 28 A34 34 0 1 0 98 82 A26 26 0 1 1 74 28 Z" fill="url(#kumkumRed)"/>
+  <!-- Golden Vedic 8-point compass star / sun -->
+  <polygon points="72,34 76,50 92,54 76,58 72,74 68,58 52,54 68,50" fill="url(#saffronGold)"/>
+  <circle cx="72" cy="54" r="5" fill="#FFFDF2"/>
+  <!-- Small auspicious dots -->
+  <circle cx="38" cy="40" r="2.5" fill="url(#saffronGold)"/>
+  <circle cx="94" cy="36" r="2" fill="url(#kumkumRed)"/>
+</svg>

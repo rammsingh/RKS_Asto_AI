@@ -633,7 +633,7 @@ export default function App() {
             aria-label="Go to RKS Astro Home"
           >
             <img
-              src="/rks-astro-logo.jpg"
+              src="/rks-astro-logo.svg"
               alt="RKS Astro"
               className="h-10 w-10 rounded-full border border-gold/25 bg-white object-cover shadow-sm"
             />
@@ -1243,7 +1243,7 @@ export default function App() {
             </div>
 
             {/* Clean Current Plan & Balance Summary Card (Varta-inspired, transparent v3.0 plans) */}
-            <div className="flex flex-wrap items-center justify-between gap-4 rounded-3xl bg-gradient-to-br from-[#0E64C8] to-[#0A4E9E] p-6 text-white shadow-sm">
+            <div className="flex flex-wrap items-center justify-between gap-4 rounded-3xl bg-gradient-to-br from-[#C62828] to-[#9E1F1F] p-6 text-white shadow-sm">
               <div>
                 <div className="text-xs font-medium text-white/80">Active Plan &amp; Available Quota</div>
                 <div className="mt-1 text-2xl font-bold capitalize">
@@ -1365,7 +1365,7 @@ export default function App() {
               langs: 'English · Hindi · Hinglish + 14 more',
               desc: 'Warm, structured Vedic chart insights for clarity on strengths, timing, and everyday direction.',
               prompts: ['Explain my career strengths calmly', 'What should I focus on this week?'],
-              accent: 'from-[#0E64C8] to-[#0A4E9E]',
+              accent: 'from-[#C62828] to-[#9E1F1F]',
             },
             {
               slug: 'career-guide-dev',
@@ -1375,7 +1375,7 @@ export default function App() {
               langs: 'English · Hindi · Tamil · Telugu',
               desc: 'Practical decision frameworks for job transitions, workplace stress, exams, and long-term goals.',
               prompts: ['Help me prepare for a career move', 'How can I stay focused under pressure?'],
-              accent: 'from-[#1D4ED8] to-[#1E40AF]',
+              accent: 'from-[#D97706] to-[#B45309]',
             },
             {
               slug: 'positive-saathi',
@@ -1427,7 +1427,7 @@ export default function App() {
           return (
             <div className="mx-auto max-w-5xl space-y-5">
               {/* Attractive AI Astrologers Banner */}
-              <div className="rounded-3xl bg-gradient-to-br from-[#0E64C8] to-[#0A4E9E] p-6 text-white shadow-sm">
+              <div className="rounded-3xl bg-gradient-to-br from-[#C62828] to-[#9E1F1F] p-6 text-white shadow-sm">
                 <div className="flex flex-wrap items-center justify-between gap-4">
                   <div>
                     <div className="inline-flex items-center gap-1.5 rounded-full bg-white/15 px-3 py-1 text-[11px] font-medium">
@@ -1684,7 +1684,7 @@ export default function App() {
         {tab === 'scholars' && (
           <div className="mx-auto max-w-5xl space-y-5">
             {/* Clean Verified Banner */}
-            <div className="rounded-3xl bg-gradient-to-br from-[#0E64C8] to-[#0A4E9E] p-6 text-white shadow-sm">
+            <div className="rounded-3xl bg-gradient-to-br from-[#C62828] to-[#9E1F1F] p-6 text-white shadow-sm">
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <div>
                   <div className="inline-flex items-center gap-1.5 rounded-full bg-white/15 px-3 py-1 text-[11px] font-medium">
@@ -2129,7 +2129,7 @@ export default function App() {
               ×
             </button>
 
-            <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-gradient-to-br from-[#0E64C8] to-[#0A4E9E] text-white shadow-md">
+            <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-gradient-to-br from-[#C62828] to-[#9E1F1F] text-white shadow-md">
               <Sparkles className="h-8 w-8" />
             </div>
 
