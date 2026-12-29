@@ -15,12 +15,23 @@ import {
   VaultProfileCreateSchema,
   detectPoachingAttempt,
   encryptField,
+  decryptField,
   isMinorDob,
 } from '@rks/shared';
 import {
   calculateVedicChart,
   computeCompatibilitySummary,
   getDailyPanchang,
+  adjustChartAyanamsha,
+  calculateShodashvarga,
+  calculateBhavaChalit,
+  calculateAshtakvarga,
+  calculateSadeSatiAndMangal,
+  calculateKpLite,
+  calculateLalKitabChart,
+  calculateLoShuGrid,
+  calculateVarshaphal,
+  calculateAshtakoota36,
 } from '@rks/astrology';
 import { ENV } from './config.js';
 import { ALL_VIEW_MODES, AppStore, SUPER_ADMIN_EMAILS, type UserRecord, type ViewMode } from './store.js';
@@ -116,6 +127,105 @@ export function buildServer(existingStore?: AppStore) {
   });
 
   app.get('/api/panchang/today', async () => getDailyPanchang(new Date()));
+
+  // v3.1 AstroSage-Parity Deterministic Advanced Astrology Endpoint (zero LLM cost)
+  const BirthPayloadSchema = z.object({
+    dob: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+    tob: z.string().optional().default('09:30'),
+    latitude: z.number().min(-90).max(90).default(28.6139),
+    longitude: z.number().min(-180).max(180).default(77.209),
+    ianaTimezone: z.string().default('Asia/Kolkata'),
+  });
+
+  app.post('/api/astrology/advanced', async (req, reply) => {
+    const parsed = BirthPayloadSchema.extend({
+      ayanamsha: z.enum(['lahiri', 'raman', 'kp']).default('lahiri'),
+      horaryNumber: z.number().int().min(1).max(249).optional(),
+      varshaphalYear: z.number().int().min(2026).max(2030).default(2027),
+    }).safeParse(req.body);
+    if (!parsed.success) return reply.code(400).send({ error: parsed.error.flatten() });
+
+    const { ayanamsha, horaryNumber, varshaphalYear, ...birth } = parsed.data;
+    const baseChart = calculateVedicChart(birth);
+    const adjusted = adjustChartAyanamsha(baseChart, ayanamsha);
+    return {
+      chart: baseChart,
+      adjusted,
+      shodashvarga: calculateShodashvarga(baseChart),
+      bhavaChalit: calculateBhavaChalit(baseChart),
+      ashtakvarga: calculateAshtakvarga(baseChart),
+      sadeSati: calculateSadeSatiAndMangal(baseChart),
+      kpLite: calculateKpLite(baseChart, horaryNumber),
+      lalKitab: calculateLalKitabChart(baseChart),
+      loShu: calculateLoShuGrid(birth.dob),
+      varshaphal: calculateVarshaphal(birth, varshaphalYear),
+    };
+  });
+
+  // v3.1 Deterministic 36-Guna Ashtakoota Matching
+  app.post('/api/astrology/ashtakoota', async (req, reply) => {
+    const parsed = z.object({
+      personA: BirthPayloadSchema,
+      personB: BirthPayloadSchema,
+    }).safeParse(req.body);
+    if (!parsed.success) return reply.code(400).send({ error: parsed.error.flatten() });
+
+    const chartA = calculateVedicChart(parsed.data.personA);
+    const chartB = calculateVedicChart(parsed.data.personB);
+    return {
+      personA: { ascendantSign: chartA.ascendantSign, moonSign: chartA.moonSign, moonNakshatra: chartA.moonNakshatra },
+      personB: { ascendantSign: chartB.ascendantSign, moonSign: chartB.moonSign, moonNakshatra: chartB.moonNakshatra },
+      ashtakoota: calculateAshtakoota36(chartA, chartB),
+    };
+  });
+
+  // v3.1 Private Encrypted Chart Notes & Scholar Worksheet (AES-256-GCM)
+  app.get('/api/chart-notes', async (req, reply) => {
+    const user = requireUser(req, reply);
+    if (!user) return;
+    const notes = store.chartNotes
+      .filter((n) => n.ownerUserId === user.id || user.role === 'super_admin')
+      .map((n) => ({
+        id: n.id,
+        title: n.title,
+        authorRole: n.authorRole,
+        body: decryptField(n.encryptedPayload),
+        createdAt: n.createdAt,
+      }));
+    return { notes };
+  });
+
+  app.post('/api/chart-notes', async (req, reply) => {
+    const user = requireUser(req, reply);
+    if (!user) return;
+    const parsed = z.object({
+      title: z.string().min(1).max(120),
+      body: z.string().min(1).max(4000),
+    }).safeParse(req.body);
+    if (!parsed.success) return reply.code(400).send({ error: parsed.error.flatten() });
+
+    const note = {
+      id: randomUUID(),
+      ownerUserId: user.id,
+      authorUserId: user.id,
+      authorRole: user.role === 'scholar' ? ('scholar' as const) : ('owner' as const),
+      title: parsed.data.title.trim(),
+      encryptedPayload: encryptField(parsed.data.body.trim()),
+      createdAt: new Date().toISOString(),
+    };
+    store.chartNotes.unshift(note);
+    return reply.code(201).send({ id: note.id, title: note.title, authorRole: note.authorRole, body: parsed.data.body.trim(), createdAt: note.createdAt });
+  });
+
+  app.delete('/api/chart-notes/:id', async (req, reply) => {
+    const user = requireUser(req, reply);
+    if (!user) return;
+    const { id } = req.params as { id: string };
+    const idx = store.chartNotes.findIndex((n) => n.id === id && (n.ownerUserId === user.id || user.role === 'super_admin'));
+    if (idx === -1) return reply.code(404).send({ error: 'Note not found' });
+    store.chartNotes.splice(idx, 1);
+    return { ok: true };
+  });
 
   // Auth (Google OAuth 2.0 + Sign in with Apple)
   app.post('/api/auth/oauth', async (req, reply) => {

@@ -22,6 +22,7 @@ import {
 } from '../data/vedicHubData';
 import { PlaceAutocomplete, type SelectedPlace } from './PlaceAutocomplete';
 import { AdSlot } from './AdSlot';
+import { AdvancedChartLab } from './AdvancedChartLab';
 
 export type HubSection =
   | 'kundli'
@@ -47,7 +48,9 @@ interface KundliResult {
 interface VedicHubProps {
   initialSection: HubSection;
   panchang: Record<string, string | number> | null;
+  userId?: string | null;
   onAskAi: (prompt: string) => void;
+  onAskAiPersona?: (slug: string, prompt: string) => void;
   onSaveToVault: (name: string, dob: string, place: string) => void;
 }
 
@@ -87,7 +90,9 @@ const LIFE_PATH_MEANING: Record<number, string> = {
 export function VedicHub({
   initialSection,
   panchang,
+  userId = null,
   onAskAi,
+  onAskAiPersona,
   onSaveToVault,
 }: VedicHubProps) {
   const [section, setSection] = useState<HubSection>(initialSection);
@@ -302,6 +307,18 @@ export function VedicHub({
               )}
             </div>
           </div>
+          <AdvancedChartLab
+            dob={kDob}
+            tob={kTob}
+            latitude={kCoords.lat}
+            longitude={kCoords.lon}
+            ianaTimezone={kCoords.tz}
+            userId={userId}
+            onAskAiPersona={(slug, prompt) => {
+              if (onAskAiPersona) onAskAiPersona(slug, prompt);
+              else onAskAi(prompt);
+            }}
+          />
           <AdSlot slotId="kundli-below-chart" format="horizontal" />
         </div>
       )}

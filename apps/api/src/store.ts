@@ -178,6 +178,15 @@ export class AppStore {
   dpdpConsentLogs: Array<{ id: string; userId: string; purposeCode: string; action: 'granted' | 'withdrawn'; createdAt: string }> = [];
   dpdpRightsRequests: Array<{ id: string; userId: string; requestType: string; details?: string; slaDueAt: string; status: string; createdAt: string }> = [];
   accessRequests: AccessRequestRecord[] = [];
+  chartNotes: Array<{
+    id: string;
+    ownerUserId: string;
+    authorUserId: string;
+    authorRole: 'owner' | 'scholar';
+    title: string;
+    encryptedPayload: Buffer;
+    createdAt: string;
+  }> = [];
   auditLogs: Array<{ id: string; adminId: string; action: string; targetType: string; targetId?: string; createdAt: string }> = [];
   featureFlags = {
     enable_stage4_retainer: ENV.enableStage4Retainer,

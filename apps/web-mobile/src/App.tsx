@@ -1312,7 +1312,13 @@ export default function App() {
           <VedicHub
             initialSection={hubSection}
             panchang={panchang}
+            userId={userId}
             onAskAi={(prompt) => {
+              setInput(prompt);
+              setTab('chat');
+            }}
+            onAskAiPersona={(slug, prompt) => {
+              setAgentSlug(slug);
               setInput(prompt);
               setTab('chat');
             }}

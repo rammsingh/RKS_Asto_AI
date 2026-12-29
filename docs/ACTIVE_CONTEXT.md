@@ -17,15 +17,18 @@
   - **Location Autocomplete (`PlaceAutocomplete.tsx`):** Live Google Maps Places API when `VITE_GOOGLE_MAPS_API_KEY` is set + instant zero-key fallback (seed cities/towns including `Koath, Rohtas, Bihar` + debounced OpenStreetMap Nominatim lookup).
   - **Pricing & Localization:** Auto location-based currency (`₹` India / `$` international), `FREE FOREVER`, `MOST POPULAR`, and `PREMIUM` badges, 7 clear checkmark bullets per card, Services & Guidance Categories directory, 17-locale registry (`od-IN` Sarvam mapping, `ur-IN` RTL).
 
-## Actual QA Verification (2026-12-29)
-- **`pnpm.cmd typecheck`:** PASS (`4/4` workspace packages)
-- **`pnpm.cmd lint`:** PASS (`4/4` workspace packages)
-- **`pnpm.cmd test`:** **24 / 24 PASS** (`7` shared + `3` astrology + `14` API integration / Red-Team / evals)
-- **`pnpm.cmd build`:** PASS (`4/4` workspace packages; `web-mobile` `dist/assets/index-Cml8tFX-.js` `374.92 kB` / `108.06 kB` gzip)
-- **`pnpm.cmd i18n:check`:** PASS (`17` locales registered, `od-IN` mapped, `ur-IN` RTL)
-- **`pnpm.cmd preflight:prod`:** PASS (`5/5` dev checks)
-- **`pnpm.cmd eval:ai`:** PASS (`8/8` Red-Team + Evals)
-- **`node infra/load/smoke.mjs`:** **`p50=0.21ms | p95=0.96ms | p99=1.90ms`** (200 runs)
+- **Actual QA Verification (2026-12-29, after AstroSage-Parity v3.1 Expansion):**
+  - **`pnpm.cmd typecheck`:** PASS (`4/4` workspace packages)
+  - **`pnpm.cmd test`:** **32 / 32 PASS** (`7` shared + `11` astrology incl. 8 new v3.1 utility tests + `14` API integration / Red-Team / evals)
+  - **`pnpm.cmd build`:** PASS (`4/4` workspace packages; `web-mobile` `dist/assets/index-C631L4xK.js` `396.65 kB` / `113.24 kB` gzip)
+  - **Prohibited imports sweep (`swisseph`):** **0 matches**
+- **AstroSage-Parity Deterministic Utilities Added (`packages/astrology/src/utilities.ts` + `AdvancedChartLab.tsx`):**
+  - Interactive North/South chart toggle, Ayanamsha selector (`Lahiri`, `Raman`, `KP`), click-any-house Lagna rotation, Degree & Nakshatra/Pada overlay.
+  - All 16 Shodashvarga divisional charts (`D1`–`D60`), Bhava Chalit, Sarva Ashtakvarga (`337` canonical pts), calm Sade Sati & Mangal factual timeline.
+  - KP Lite (cusps, sub-lords, `1–249` Horary → *Acharya Vivek AI*), Lal Kitab house chart (→ *Pandit Raghav AI*), Lo Shu 3×3 Grid (→ *Nandini AI*).
+  - Tajik Varshaphal Solar Return (`2026–2030`, Muntha), 36-Guna Ashtakoota matching API (`/api/astrology/ashtakoota`), Print/PDF export (`window.print()`).
+  - Private AES-256-GCM encrypted `chart_notes` (`db/migrations/002_chart_notes.sql`, `GET/POST/DELETE /api/chart-notes`).
+  - 12 specialized AI Astrologers (`apps/web-mobile/src/data/aiAstrologers.ts`) + resilient Super Admin mode switcher.
 
 ## Detailed Report
 - [`docs/FINAL_QA_AND_FEATURE_SUMMARY_v3_1.md`](file:///c:/Projects/Github/RKS_AI_Astro/docs/FINAL_QA_AND_FEATURE_SUMMARY_v3_1.md)
