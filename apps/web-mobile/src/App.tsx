@@ -1304,6 +1304,29 @@ export default function App() {
               })}
             </div>
 
+            {/* Services & Report Categories Directory (real v3.0 offerings, zero gemstones/ads) */}
+            <div className="rounded-3xl border border-gold/20 bg-slatecard p-6 shadow-sm">
+              <h2 className="text-base font-bold text-ivory">All Services &amp; Guidance Categories</h2>
+              <p className="mt-0.5 text-xs text-muted">Choose the exact kind of clarity you need — private, ad-free, and honest.</p>
+              <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+                {[
+                  { title: 'Instant Birth Chart', desc: 'Lagna, Moon Sign, Nakshatra & D9 summary', action: () => { setHubSection('kundli'); setTab('calendar'); } },
+                  { title: 'Quick AI Questions', desc: 'Calm instant answers across 17 languages', action: () => setTab('chat') },
+                  { title: '1-to-1 Voice Sessions', desc: 'Private voice conversation with human experts', action: () => setTab('scholars') },
+                  { title: 'Family Circle & Vault', desc: 'Save charts securely for loved ones', action: () => setTab('vault') },
+                ].map((item) => (
+                  <button
+                    key={item.title}
+                    onClick={item.action}
+                    className="rounded-2xl border border-gold/15 bg-obsidian p-4 text-left transition hover:border-gold hover:bg-elevated"
+                  >
+                    <div className="text-sm font-semibold text-gold">{item.title} →</div>
+                    <p className="mt-1 text-xs text-muted">{item.desc}</p>
+                  </button>
+                ))}
+              </div>
+            </div>
+
             {/* Clean Support & Help Strip */}
             <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-gold/20 bg-elevated p-4 text-xs">
               <div>
@@ -1403,9 +1426,9 @@ export default function App() {
                     <div className="inline-flex items-center gap-1.5 rounded-full bg-white/15 px-3 py-1 text-[11px] font-medium">
                       <span className="h-2 w-2 rounded-full bg-emerald-300" /> Online 24×7 · Instant Replies · Ad-Free
                     </div>
-                    <h1 className="mt-2.5 text-2xl font-bold">AI Astrologers &amp; Clarity Companions</h1>
+                    <h1 className="mt-2.5 text-2xl font-bold">AI Astrologers &amp; 1-to-1 Voice</h1>
                     <p className="mt-1 max-w-xl text-xs text-white/90 sm:text-sm">
-                      Choose a specialized AI guide for calm, immediate answers in your language — or switch anytime to a verified human astrologer.
+                      Choose a specialized AI guide for instant replies or 1-to-1 voice conversation in all languages (Hindi, English, Tamil, Telugu, Marathi, Gujarati, Bengali &amp; more) — or connect anytime with a certified human astrologer.
                     </p>
                   </div>
                   <div className="flex flex-col gap-2 sm:items-end">
