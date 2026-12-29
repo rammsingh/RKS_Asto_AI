@@ -113,10 +113,70 @@ const LANGUAGES = [
 ];
 
 const PLANS = [
-  { code: 'free', name: 'Free Start', inr: '₹0', usd: '$0', desc: 'Free Kundli, Panchang & multiple AI text questions' },
-  { code: 'starter', name: 'Starter Voice Plan', inr: '₹199/mo', usd: '$4.99/mo', desc: 'Paid 1-to-1 AI Voice calling in all languages + 3 family profiles' },
-  { code: 'pro', name: 'Pro Voice Plan', inr: '₹699/mo', usd: '$19.99/mo', desc: 'Extended 1-to-1 AI Voice calling in all languages + 25 family profiles' },
-  { code: 'session_1to1', name: '1-to-1 Human Expert', inr: '₹5,000', usd: '$120', desc: '45–60 min private live voice call with a certified human astrologer' },
+  {
+    code: 'free',
+    name: 'Free Start',
+    inr: '₹0',
+    usd: '$0',
+    desc: 'Start immediately with daily tools & AI chat',
+    features: [
+      'Free instant Kundli (Lagna, Rashi & D9)',
+      'Today’s Panchang & Rahu Kaal guide',
+      'Daily, Weekly, Monthly & 2027 Rashifal',
+      '2027 Indian Calendar & Festivals',
+      'Multiple AI text chat questions (fair-use)',
+      'Lal Kitab, Upay & Numerology tools',
+      '1 saved Family Circle profile',
+    ],
+  },
+  {
+    code: 'starter',
+    name: 'Starter Voice Plan',
+    inr: '₹199/mo',
+    usd: '$4.99/mo',
+    desc: 'Step into 1-to-1 AI Voice calling',
+    features: [
+      'Everything included in Free Start',
+      '1-to-1 AI Voice calling in all languages',
+      'Hindi, English, Tamil, Telugu & 13 more',
+      'Priority AI text chat responses',
+      '3 saved Family Circle profiles',
+      'Kundli Matching harmony preview',
+      'Cancel anytime with no hidden fees',
+    ],
+  },
+  {
+    code: 'pro',
+    name: 'Pro Voice Plan',
+    inr: '₹699/mo',
+    usd: '$19.99/mo',
+    desc: 'Our most complete daily voice & family plan',
+    features: [
+      'Everything included in Starter Voice',
+      'Extended 1-to-1 AI Voice calling monthly',
+      'All 4 AI guides (Aarav, Dev, Saathi, Meera)',
+      'Up to 25 saved Family Circle profiles',
+      'Full 2027 yearly guidance & reminders',
+      'Bookmark favorite human experts',
+      'Private, encrypted birth profile vault',
+    ],
+  },
+  {
+    code: 'session_1to1',
+    name: '1-to-1 Human Expert',
+    inr: '₹5,000',
+    usd: '$120',
+    desc: 'Private live session with a verified astrologer',
+    features: [
+      '45–60 min live 1-to-1 voice consultation',
+      'Verified, background-checked human expert',
+      'Speak in your preferred regional language',
+      'Personalized birth chart & Dasha walkthrough',
+      'Career, marriage & family clarity focus',
+      'Private non-recorded session guarantee',
+      'Transparent one-time fee & GST invoice',
+    ],
+  },
 ];
 
 const RASHI_LIST = [
@@ -1295,7 +1355,15 @@ export default function App() {
                     <div>
                       <div className="text-xs font-semibold text-gold">{p.name}</div>
                       <div className="mt-2 text-2xl font-bold text-ivory">{currency === 'INR' ? p.inr : p.usd}</div>
-                      <p className="mt-2 text-xs leading-relaxed text-muted">{p.desc}</p>
+                      <p className="mt-1.5 text-xs leading-relaxed text-muted">{p.desc}</p>
+                      <ul className="mt-4 space-y-2 border-t border-gold/15 pt-3 text-xs text-ivory">
+                        {p.features.map((f) => (
+                          <li key={f} className="flex items-start gap-2">
+                            <CheckCircle2 className="mt-0.5 h-3.5 w-3.5 shrink-0 text-gold" />
+                            <span>{f}</span>
+                          </li>
+                        ))}
+                      </ul>
                     </div>
                     <button
                       onClick={() => {
