@@ -19,6 +19,7 @@ import {
   LogIn,
   CreditCard,
   CalendarDays,
+  Bookmark,
 } from 'lucide-react';
 import { VedicHub, type HubSection } from './components/VedicHub';
 import { RASHIFAL_2027 } from './data/vedicHubData';
@@ -201,6 +202,16 @@ export default function App() {
   const [expertDiscipline, setExpertDiscipline] = useState('All');
   const [expertLang, setExpertLang] = useState('All');
   const [expertSort, setExpertSort] = useState<'rating' | 'experience' | 'price'>('rating');
+  const [expertMode, setExpertMode] = useState<'call' | 'chat'>('call');
+  const [showSavedOnly, setShowSavedOnly] = useState(false);
+  const [savedExperts, setSavedExperts] = useState<string[]>(() => {
+    try {
+      const raw = localStorage.getItem('rks_saved_experts');
+      return raw ? JSON.parse(raw) : [];
+    } catch {
+      return [];
+    }
+  });
   const [hubSection, setHubSection] = useState<HubSection>('calendar');
 
   // Chat state
@@ -1539,27 +1550,51 @@ export default function App() {
           </div>
         )}
 
-        {/* 1-TO-1 PREMIUM HUMAN ASTROLOGERS (Varta-inspired discovery, filters, availability & verification) */}
+        {/* 1-TO-1 PREMIUM HUMAN ASTROLOGERS (Varta-inspired discovery, 3-mode tabs, bookmarks & filters) */}
         {tab === 'scholars' && (
           <div className="mx-auto max-w-5xl space-y-5">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <div>
-                <h2 className="text-xl font-semibold text-ivory">Talk to Premium Human Astrologers</h2>
-                <p className="text-sm text-muted">Real, verified human experts — private 1-to-1 voice conversation in all languages.</p>
+            {/* Clean Verified Banner */}
+            <div className="rounded-3xl bg-gradient-to-br from-[#0E64C8] to-[#0A4E9E] p-6 text-white shadow-sm">
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <div>
+                  <div className="inline-flex items-center gap-1.5 rounded-full bg-white/15 px-3 py-1 text-[11px] font-medium">
+                    <span className="h-2 w-2 rounded-full bg-emerald-300" /> {scholars.filter((s) => s.availability === 'online').length} Certified Human Experts Online
+                  </div>
+                  <h2 className="mt-2.5 text-2xl font-bold">Talk to Certified Human Astrologers</h2>
+                  <p className="mt-1 text-xs text-white/90 sm:text-sm">
+                    Real, verified experts — private 1-to-1 voice conversation in all languages.
+                  </p>
+                </div>
+                <button
+                  onClick={() => setTab('chat')}
+                  className="rounded-xl bg-white px-4 py-2 text-xs font-semibold text-gold shadow-sm hover:bg-obsidian"
+                >
+                  Try 24×7 AI Astrologers →
+                </button>
               </div>
-              <span className="rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1 text-xs font-medium text-emerald-700">
-                ● {scholars.filter((s) => s.availability === 'online').length} Human Experts Online
-              </span>
             </div>
 
-            {/* Dual Mode Switcher: Human vs AI */}
-            <div className="flex flex-wrap items-center gap-2">
-              <button className="rounded-full bg-gold px-4 py-2 text-xs font-semibold text-white shadow-sm">
-                Premium Human Astrologers (1-to-1 Voice)
+            {/* 3-Column Mode Switcher (Call / Chat with Human Experts / AI Astrologers) */}
+            <div className="grid grid-cols-1 gap-2 rounded-2xl border border-gold/20 bg-slatecard p-2 shadow-sm sm:grid-cols-3">
+              <button
+                onClick={() => setExpertMode('call')}
+                className={`rounded-xl px-4 py-2.5 text-xs font-semibold transition ${
+                  expertMode === 'call' ? 'bg-gold text-white shadow-sm' : 'text-ivory hover:bg-obsidian'
+                }`}
+              >
+                Call with Human Experts
+              </button>
+              <button
+                onClick={() => setExpertMode('chat')}
+                className={`rounded-xl px-4 py-2.5 text-xs font-semibold transition ${
+                  expertMode === 'chat' ? 'bg-gold text-white shadow-sm' : 'text-ivory hover:bg-obsidian'
+                }`}
+              >
+                Chat with Human Experts
               </button>
               <button
                 onClick={() => setTab('chat')}
-                className="rounded-full border border-gold/25 bg-slatecard px-4 py-2 text-xs font-semibold text-ivory hover:border-gold"
+                className="rounded-xl border border-gold/25 bg-elevated px-4 py-2.5 text-xs font-semibold text-gold hover:bg-gold hover:text-white"
               >
                 AI Astrologers (24×7 Instant)
               </button>
@@ -1602,14 +1637,25 @@ export default function App() {
               </select>
             </div>
 
-            {/* Optional Family Profile tip */}
-            <div className="rounded-xl border border-gold/15 bg-elevated px-4 py-2.5 text-xs text-muted">
-              Tip: Save your birth profile in <button onClick={() => setTab('vault')} className="font-semibold text-gold underline">Family</button> so your expert can review your chart smoothly during your 1-to-1 voice conversation.
+            {/* Optional Family Profile tip + Saved Experts filter */}
+            <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-gold/15 bg-elevated px-4 py-2.5 text-xs text-muted">
+              <span>
+                Tip: Save your birth profile in <button onClick={() => setTab('vault')} className="font-semibold text-gold underline">Family</button> so your expert can review your chart smoothly during your {expertMode === 'call' ? '1-to-1 voice conversation' : 'guided consultation'}.
+              </span>
+              <button
+                onClick={() => setShowSavedOnly((v) => !v)}
+                className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-[11px] font-semibold transition ${
+                  showSavedOnly ? 'border-gold bg-gold text-white' : 'border-gold/25 bg-white text-gold'
+                }`}
+              >
+                <Bookmark className="h-3.5 w-3.5" /> Saved ({savedExperts.length})
+              </button>
             </div>
 
             <div className="grid gap-4 sm:grid-cols-2">
               {scholars
                 .filter((s) => {
+                  if (showSavedOnly && !savedExperts.includes(s.id)) return false;
                   const q = expertQuery.trim().toLowerCase();
                   if (q && !`${s.displayName} ${s.disciplines.join(' ')} ${s.languages.join(' ')}`.toLowerCase().includes(q)) return false;
                   if (expertDiscipline !== 'All' && !s.disciplines.includes(expertDiscipline)) return false;
@@ -1623,6 +1669,7 @@ export default function App() {
                 })
                 .map((s) => {
                   const status = s.availability ?? 'online';
+                  const isSaved = savedExperts.includes(s.id);
                   const statusCls =
                     status === 'online'
                       ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
@@ -1630,6 +1677,17 @@ export default function App() {
                       ? 'bg-amber-50 text-amber-700 border-amber-200'
                       : 'bg-slate-100 text-slate-600 border-slate-200';
                   const statusLabel = status === 'online' ? 'Online' : status === 'busy' ? 'Busy' : 'By Schedule';
+                  const toggleBookmark = () => {
+                    setSavedExperts((prev) => {
+                      const next = prev.includes(s.id) ? prev.filter((id) => id !== s.id) : [...prev, s.id];
+                      try {
+                        localStorage.setItem('rks_saved_experts', JSON.stringify(next));
+                      } catch {
+                        // ignore
+                      }
+                      return next;
+                    });
+                  };
                   return (
                     <div key={s.id} className="flex flex-col justify-between rounded-2xl border border-gold/20 bg-slatecard p-5 shadow-sm transition hover:border-gold">
                       <div>
@@ -1641,9 +1699,20 @@ export default function App() {
                             </div>
                             <div className="mt-1 text-xs font-medium text-gold">{s.disciplines.join(' · ')}</div>
                           </div>
-                          <span className={`shrink-0 rounded-full border px-2.5 py-0.5 text-[11px] font-medium ${statusCls}`}>
-                            ● {statusLabel}
-                          </span>
+                          <div className="flex shrink-0 items-center gap-1.5">
+                            <span className={`rounded-full border px-2.5 py-0.5 text-[11px] font-medium ${statusCls}`}>
+                              ● {statusLabel}
+                            </span>
+                            <button
+                              onClick={toggleBookmark}
+                              aria-label="Save expert"
+                              className={`flex h-7 w-7 items-center justify-center rounded-full border transition ${
+                                isSaved ? 'border-gold bg-gold text-white' : 'border-gold/20 bg-obsidian text-muted hover:text-gold'
+                              }`}
+                            >
+                              <Bookmark className="h-3.5 w-3.5" />
+                            </button>
+                          </div>
                         </div>
                         <p className="mt-2.5 text-xs leading-relaxed text-muted">{s.bio}</p>
                         <div className="mt-3 flex flex-wrap gap-1.5 text-[11px] text-muted">
@@ -1661,7 +1730,11 @@ export default function App() {
                           onClick={() => bookSession(s.id)}
                           className="min-h-[40px] rounded-xl bg-gold px-4 text-xs font-semibold text-white hover:bg-gold-dark"
                         >
-                          {status === 'online' ? 'Book 1-to-1 Voice Now' : 'Schedule Session'}
+                          {expertMode === 'chat'
+                            ? 'Book Guided Chat'
+                            : status === 'online'
+                            ? 'Book 1-to-1 Voice Now'
+                            : 'Schedule Session'}
                         </button>
                       </div>
                     </div>
