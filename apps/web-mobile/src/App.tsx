@@ -624,17 +624,24 @@ export default function App() {
       {/* Clean Header */}
       <header className="sticky top-0 z-20 border-b border-gold/20 bg-obsidian/95 backdrop-blur">
         <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-2 px-4 py-3">
-          <div className="flex items-center gap-3">
+          <button
+            onClick={() => {
+              setTab('home');
+              window.scrollTo({ top: 0, behavior: 'smooth' });
+            }}
+            className="flex items-center gap-3 text-left transition hover:opacity-90"
+            aria-label="Go to RKS Astro Home"
+          >
             <img
-              src="/rks-logo.png"
-              alt="RKS Global AI"
-              className="h-10 w-10 rounded-xl border border-gold/20 bg-white object-contain p-1 shadow-sm"
+              src="/rks-astro-logo.jpg"
+              alt="RKS Astro"
+              className="h-10 w-10 rounded-full border border-gold/25 bg-white object-cover shadow-sm"
             />
             <div>
               <div className="text-sm font-bold tracking-tight text-ivory">RKS Astro</div>
               <div className="text-[11px] font-medium text-muted">by RKS Global AI · Ad-Free</div>
             </div>
-          </div>
+          </button>
 
           <div className="flex flex-wrap items-center gap-2">
             {/* Multi-View Mode Switcher (visible to Super Admin or multi-view approved users) */}
