@@ -113,7 +113,7 @@ const LANGUAGES = [
 ];
 
 const PLANS = [
-  { code: 'free', name: 'Free Start', inr: '₹0', usd: '$0', desc: 'Free Kundli, Panchang & multiple AI text questions (ad-supported near charts)' },
+  { code: 'free', name: 'Free Start', inr: '₹0', usd: '$0', desc: 'Free Kundli, Panchang & multiple AI text questions' },
   { code: 'starter', name: 'Starter Voice Plan', inr: '₹199/mo', usd: '$4.99/mo', desc: 'Paid 1-to-1 AI Voice calling in all languages + 3 family profiles' },
   { code: 'pro', name: 'Pro Voice Plan', inr: '₹699/mo', usd: '$19.99/mo', desc: 'Extended 1-to-1 AI Voice calling in all languages + 25 family profiles' },
   { code: 'session_1to1', name: '1-to-1 Human Expert', inr: '₹5,000', usd: '$120', desc: '45–60 min private live voice call with a certified human astrologer' },
