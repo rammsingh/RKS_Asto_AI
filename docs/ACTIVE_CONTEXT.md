@@ -1,26 +1,38 @@
-# Active Context — RKS Astro & Clarity Platform (v3.0)
+# Active Context — RKS Astro & Clarity Platform (v3.1)
 
-**Last Updated:** 2026-12-28 (Post-QA & Security Audit)  
-**Current Phase:** Complete — All Modules, QA Suite, Security Fixes & Docs Pushed to GitHub (`main`)
+**Last Updated:** 2026-12-29 (Final UI, Theme, Vedic Hub, Ad-Supported Chart Model & Full QA Pass)  
+**Current Phase:** Local Release Candidate Ready — All Modules Built, Verified & Documented (Local Commits Ready for Push)  
+**Product Model:** v3.1 — **Ad-Supported Free Charts + Fair-Use AI Text Chat · Paid 1-to-1 Voice AI Calling & Human Experts**  
+**Super Admin Identity:** `ramakant1352@gmail.com` · `9654946353`  
+**Brand Theme:** Auspicious Hindu **Light Yellow (`#FFFDF2` / `#FFF3C4`) & Kumkum Red (`#C62828` / `#9E1F1F`)** with 12-ray Radiant Vedic Sun (Surya) logo (`apps/web-mobile/public/rks-astro-logo.svg`, clickable → Home)
 
-## Completed
-- Phase 0–6: Full `v3.0` monorepo (`@rks/shared`, `@rks/astrology`, `@rks/api`, `@rks/web-mobile`, `db/migrations/001_initial_v3.sql`, `infra/n8n/*.json`, `docker-compose.yml`, `.github/workflows/ci.yml`).
-- Prompt #2–#5 & Security Hardening:
-  - Upgraded `zod` to **`^4.6.6`** → `pnpm.cmd audit --prod`: **`No known vulnerabilities found`** (`GHSA-mrhx-c7xc-m3w5` resolved).
-  - Added lazy singleton PostgreSQL `pg` pool (`apps/api/src/db/pool.ts`) wired into `/healthz` and `/readyz`.
-  - Wired all interactive UI tabs in `apps/web-mobile/src/App.tsx` (17-locale selector + `ur-IN` RTL, Family Vault Sec 6/9, Scholars live booking, DPDP rights/deletion, Admin feature flags & Budget Guards).
-  - Complete `docs/` suite including [`docs/RKS_Astro_v3_Value_Ladder_Master_Tracker.xlsx`](file:///c:/Projects/Github/RKS_AI_Astro/docs/RKS_Astro_v3_Value_Ladder_Master_Tracker.xlsx) and [`docs/LEGAL_TAX_CA_SIGNOFF.md`](file:///c:/Projects/Github/RKS_AI_Astro/docs/LEGAL_TAX_CA_SIGNOFF.md).
-- Final QA Verification:
-  - **`pnpm.cmd i18n:check`:** PASS (`17` locales, `od-IN` mapped, `ur-IN` RTL)
-  - **`pnpm.cmd preflight:prod`:** PASS (`5/5` dev checks)
-  - **`pnpm.cmd eval:ai`:** PASS (`8/8` Red-Team + Evals)
-  - **`pnpm.cmd lint` / `typecheck` / `build`:** PASS across all 4 packages
-  - **`pnpm.cmd test`:** **23 / 23 PASS**
-  - **`node infra/load/smoke.mjs`:** **`p50=0.14ms | p95=0.54ms | p99=0.92ms`** (200 runs)
-  - **Exclusion audit:** **0 matches** (`swisseph`, `admob`, `adsense`, uploads)
+## Completed & Verified (2026-12-29)
+- **Full Monorepo (`@rks/shared`, `@rks/astrology`, `@rks/api`, `@rks/web-mobile`):**
+  - **Vedic Hub (`VedicHub.tsx`):** Free Kundli (live `/api/kundli` + Google Maps Places autocomplete), Kundli Matching, Aaj Ka Panchang + Weekly Rahu Kaal (`Today` highlight), 2027 Indian Calendar & Festivals Directory, Graha Gochar (2027), 12 Rashi Profiles, Lal Kitab & Simple Upay, Free Calculators (Life Path Numerology).
+  - **Home Experience (`App.tsx`):** Light Yellow & Red hero + instant Free Kundli mini-form, 6-card Quick Tools Grid, Today's Panchang, Daily/Weekly/Monthly/**2027 Yearly** Rashifal with life areas & lucky picks, Top Verified Experts preview, Premium Services 6-circle row, floating Support Help button, and Trust Strip.
+  - **AI Astrologers Showcase (`Ask AI`):** 4 specialized personas (Guru Aarav AI, Coach Dev AI, Saathi AI, Meera AI), auto-shared Default Birth Profile bubble, warm greeting, starter prompt chips, **Free AI Text Chat** bottom bar, and `Upgrade for 1-to-1 AI Voice` modal.
+  - **Certified Human Experts (`Experts`):** Varta-inspired 3-mode switcher (`Call with Human Experts` / `Chat with Human Experts` / `AI Astrologers`), Search/Specialty/Language/Sort filters, `Online`/`Busy`/`By Schedule` badges, Verified check, `Bookmark` favorites + empty state.
+  - **Auth & Default Profile:** Google Sign-In everywhere; **Sign in with Apple on iPhone/iOS only**; **Share Birth Details** registration form (Name, Gender, Place of Birth w/ Google Maps autocomplete, DOB, TOB, Marital Status, Occupation) auto-creating the user's default `self` profile in Family Circle; Super Admin multi-mode control (`member`, `scholar`, `concierge`, `ops`, `admin`), view approval requests, Allow/Block users.
+  - **Ad-Supported Chart Revenue Model (`v3.1`):** Reusable `AdSlot.tsx` (`mock | live` via `VITE_ADSENSE_CLIENT_ID`) placed **only near public chart/content windows** (*Home below Panchang/Rashifal, Kundli below chart, Panchang below Rahu Kaal* — never inside private AI chat threads).
+  - **Location Autocomplete (`PlaceAutocomplete.tsx`):** Live Google Maps Places API when `VITE_GOOGLE_MAPS_API_KEY` is set + instant zero-key fallback (seed cities/towns including `Koath, Rohtas, Bihar` + debounced OpenStreetMap Nominatim lookup).
+  - **Pricing & Localization:** Auto location-based currency (`₹` India / `$` international), `FREE FOREVER`, `MOST POPULAR`, and `PREMIUM` badges, 7 clear checkmark bullets per card, Services & Guidance Categories directory, 17-locale registry (`od-IN` Sarvam mapping, `ur-IN` RTL).
 
-## Repository
-- Live GitHub Remote: `https://github.com/rammsingh/RKS_Asto_AI` (`main`)
+## Actual QA Verification (2026-12-29)
+- **`pnpm.cmd typecheck`:** PASS (`4/4` workspace packages)
+- **`pnpm.cmd lint`:** PASS (`4/4` workspace packages)
+- **`pnpm.cmd test`:** **24 / 24 PASS** (`7` shared + `3` astrology + `14` API integration / Red-Team / evals)
+- **`pnpm.cmd build`:** PASS (`4/4` workspace packages; `web-mobile` `dist/assets/index-Cml8tFX-.js` `374.92 kB` / `108.06 kB` gzip)
+- **`pnpm.cmd i18n:check`:** PASS (`17` locales registered, `od-IN` mapped, `ur-IN` RTL)
+- **`pnpm.cmd preflight:prod`:** PASS (`5/5` dev checks)
+- **`pnpm.cmd eval:ai`:** PASS (`8/8` Red-Team + Evals)
+- **`node infra/load/smoke.mjs`:** **`p50=0.21ms | p95=0.96ms | p99=1.90ms`** (200 runs)
 
-## Authoritative Release Dossier
-- [`docs/FINAL_EXECUTIVE_RELEASE_DOSSIER_v3.md`](file:///c:/Projects/Github/RKS_AI_Astro/docs/FINAL_EXECUTIVE_RELEASE_DOSSIER_v3.md) — **CONDITIONAL GO** (awaiting external store enrollments, live API keys, macOS/Android SDK binaries, and CA/legal sign-off).
+## Detailed Report
+- [`docs/FINAL_QA_AND_FEATURE_SUMMARY_v3_1.md`](file:///c:/Projects/Github/RKS_AI_Astro/docs/FINAL_QA_AND_FEATURE_SUMMARY_v3_1.md)
+
+## Known Production-Cutover Items (Honest Pending)
+- Live API keys (`GEMINI_API_KEY`, `SARVAM_API_KEY`, `ELEVENLABS_API_KEY`, `RAZORPAY_*`, `VITE_GOOGLE_MAPS_API_KEY`, `VITE_ADSENSE_CLIENT_ID`).
+- Replacing in-memory `AppStore` with live PostgreSQL repository queries using `apps/api/src/db/pool.ts`.
+- Native Capacitor Android (`minSdk 26 / compileSdk 37`) & iOS (`Xcode 27 / iOS 27 SDK`) compilation on target hosts.
+- Relaxing backend Stage 0 `5`-question cap (`apps/api/src/store.ts` / `server.ts`) if desired to match the new `v3.1` fair-use multi-question copy.
+- Pushing local commits to `origin/main` when founder explicitly approves.
