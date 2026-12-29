@@ -179,6 +179,15 @@ export default function App() {
   const [onboarded, setOnboarded] = useState(false);
   const [toast, setToast] = useState('');
 
+  // Default registration birth profile (saved automatically as 'self' in Family Circle)
+  const [regName, setRegName] = useState('');
+  const [regGender, setRegGender] = useState('Not Specified');
+  const [regPlace, setRegPlace] = useState('');
+  const [regDob, setRegDob] = useState('');
+  const [regTob, setRegTob] = useState('');
+  const [regMarital, setRegMarital] = useState('Not Specified');
+  const [regOccupation, setRegOccupation] = useState('Not Specified');
+
   // Public content
   const [panchang, setPanchang] = useState<Record<string, string | number> | null>(null);
   const [scholars, setScholars] = useState<ScholarItem[]>([]);
@@ -287,6 +296,7 @@ export default function App() {
     }
     setUserId(data.user.id);
     setUserName(data.user.fullName || 'Member');
+    setRegName((prev) => prev || data.user.fullName || '');
     setUserTier(data.user.tierCode);
     setIsSuperAdmin(data.user.role === 'super_admin');
     setAllowedModes(data.user.allowedModes || ['member']);
@@ -327,10 +337,45 @@ export default function App() {
       body: JSON.stringify({ age18Confirmed: true, coreConsentAccepted: true, marketingOptIn: false, preferredLanguage: lang }),
     });
     if (res.ok) {
+      const profileName = regName.trim() || userName || 'My Profile';
+      if (regDob && regPlace.trim().length >= 3) {
+        await fetch('/api/vault', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'x-user-id': userId },
+          body: JSON.stringify({
+            profileName,
+            relationTag: 'self',
+            dob: regDob,
+            birthPlace: regPlace.trim(),
+            latitude: 28.6139,
+            longitude: 77.209,
+            ianaTimezone: 'Asia/Kolkata',
+            thirdPartyConsentConfirmed: true,
+            guardianConfirmed: false,
+          }),
+        }).catch(() => undefined);
+      }
+      try {
+        localStorage.setItem(
+          'rks_default_profile',
+          JSON.stringify({
+            name: profileName,
+            gender: regGender,
+            birthPlace: regPlace.trim(),
+            dob: regDob,
+            tob: regTob,
+            maritalStatus: regMarital,
+            occupation: regOccupation,
+          }),
+        );
+      } catch {
+        // ignore storage errors
+      }
+      if (regName.trim()) setUserName(regName.trim());
       setOnboarded(true);
       setTab('home');
       await loadVault(userId);
-      notify('You are all set. Welcome to RKS Astro!');
+      notify('Default profile saved! Welcome to RKS Astro.');
     }
   }
 
@@ -718,21 +763,118 @@ export default function App() {
                 </button>
               </div>
             ) : !onboarded ? (
-              <div className="mt-5 space-y-3 text-sm">
-                <label className="flex cursor-pointer items-start gap-2.5 rounded-xl bg-obsidian p-3">
-                  <input type="checkbox" checked={age18} onChange={(e) => setAge18(e.target.checked)} className="mt-1" />
+              <div className="mt-5 space-y-4 text-sm">
+                <div className="rounded-2xl border border-gold/20 bg-obsidian/60 p-4 space-y-3">
+                  <div>
+                    <div className="text-sm font-bold text-ivory">Share Birth Details</div>
+                    <p className="text-[11px] text-muted">Creates your default profile so you save time during AI &amp; expert consultations.</p>
+                  </div>
+
+                  <div className="grid gap-3 sm:grid-cols-2">
+                    <div>
+                      <label className="mb-1 block text-xs font-medium text-ivory">Name</label>
+                      <input
+                        value={regName}
+                        onChange={(e) => setRegName(e.target.value)}
+                        placeholder="Please enter your name"
+                        className="min-h-[42px] w-full rounded-xl border border-gold/25 bg-white px-3 text-xs text-ivory outline-none focus:border-gold"
+                      />
+                    </div>
+                    <div>
+                      <label className="mb-1 block text-xs font-medium text-ivory">Gender</label>
+                      <select
+                        value={regGender}
+                        onChange={(e) => setRegGender(e.target.value)}
+                        className="min-h-[42px] w-full rounded-xl border border-gold/25 bg-white px-3 text-xs text-ivory outline-none focus:border-gold"
+                      >
+                        <option>Not Specified</option>
+                        <option>Male</option>
+                        <option>Female</option>
+                        <option>Other</option>
+                      </select>
+                    </div>
+                  </div>
+
+                  <div>
+                    <label className="mb-1 block text-xs font-medium text-ivory">Place of Birth</label>
+                    <input
+                      value={regPlace}
+                      onChange={(e) => setRegPlace(e.target.value)}
+                      placeholder="Please enter at least 3 chars of place..."
+                      className="min-h-[42px] w-full rounded-xl border border-gold/25 bg-white px-3 text-xs text-ivory outline-none focus:border-gold"
+                    />
+                  </div>
+
+                  <div className="grid gap-3 sm:grid-cols-2">
+                    <div>
+                      <label className="mb-1 block text-xs font-medium text-ivory">Date of Birth</label>
+                      <input
+                        type="date"
+                        value={regDob}
+                        onChange={(e) => setRegDob(e.target.value)}
+                        className="min-h-[42px] w-full rounded-xl border border-gold/25 bg-white px-3 text-xs text-ivory outline-none focus:border-gold"
+                      />
+                    </div>
+                    <div>
+                      <label className="mb-1 block text-xs font-medium text-ivory">Time of Birth</label>
+                      <input
+                        type="time"
+                        value={regTob}
+                        onChange={(e) => setRegTob(e.target.value)}
+                        className="min-h-[42px] w-full rounded-xl border border-gold/25 bg-white px-3 text-xs text-ivory outline-none focus:border-gold"
+                      />
+                    </div>
+                  </div>
+
+                  <div className="grid gap-3 sm:grid-cols-2">
+                    <div>
+                      <label className="mb-1 block text-xs font-medium text-ivory">Marital Status</label>
+                      <select
+                        value={regMarital}
+                        onChange={(e) => setRegMarital(e.target.value)}
+                        className="min-h-[42px] w-full rounded-xl border border-gold/25 bg-white px-3 text-xs text-ivory outline-none focus:border-gold"
+                      >
+                        <option>Not Specified</option>
+                        <option>Single</option>
+                        <option>Married</option>
+                        <option>Engaged</option>
+                        <option>Divorced</option>
+                        <option>Widowed</option>
+                      </select>
+                    </div>
+                    <div>
+                      <label className="mb-1 block text-xs font-medium text-ivory">Occupation</label>
+                      <select
+                        value={regOccupation}
+                        onChange={(e) => setRegOccupation(e.target.value)}
+                        className="min-h-[42px] w-full rounded-xl border border-gold/25 bg-white px-3 text-xs text-ivory outline-none focus:border-gold"
+                      >
+                        <option>Not Specified</option>
+                        <option>Salaried</option>
+                        <option>Business / Self-Employed</option>
+                        <option>Student</option>
+                        <option>Homemaker</option>
+                        <option>Retired</option>
+                        <option>Other</option>
+                      </select>
+                    </div>
+                  </div>
+                </div>
+
+                <label className="flex cursor-pointer items-start gap-2.5 rounded-xl bg-obsidian p-3 text-xs">
+                  <input type="checkbox" checked={age18} onChange={(e) => setAge18(e.target.checked)} className="mt-0.5" />
                   <span>I am 18 years or older.</span>
                 </label>
-                <label className="flex cursor-pointer items-start gap-2.5 rounded-xl bg-obsidian p-3">
-                  <input type="checkbox" checked={consent} onChange={(e) => setConsent(e.target.checked)} className="mt-1" />
+                <label className="flex cursor-pointer items-start gap-2.5 rounded-xl bg-obsidian p-3 text-xs">
+                  <input type="checkbox" checked={consent} onChange={(e) => setConsent(e.target.checked)} className="mt-0.5" />
                   <span>I agree to keep my birth details and chats private for personal guidance only.</span>
                 </label>
                 <button
                   disabled={!age18 || !consent}
                   onClick={completeOnboarding}
-                  className="min-h-[46px] w-full rounded-2xl bg-gold px-4 py-3 font-semibold text-white disabled:opacity-40"
+                  className="min-h-[46px] w-full rounded-2xl bg-gold px-4 py-3 font-semibold text-white hover:bg-gold-dark disabled:opacity-40"
                 >
-                  Start My Journey
+                  Save Default Profile &amp; Start
                 </button>
               </div>
             ) : (
