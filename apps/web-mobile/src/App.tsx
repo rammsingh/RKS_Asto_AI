@@ -114,18 +114,18 @@ const PLANS = [
 ];
 
 const RASHI_LIST = [
-  { id: 'aries', en: 'Aries', hi: 'मेष', tip: 'Channel your natural initiative into one clear priority today; calm pacing brings stronger results.' },
-  { id: 'taurus', en: 'Taurus', hi: 'वृषभ', tip: 'Steady planning pays off today. Take a short pause before major commitments and trust practical facts.' },
-  { id: 'gemini', en: 'Gemini', hi: 'मिथुन', tip: 'Meaningful conversations open fresh perspectives. Keep communication crisp and listen actively.' },
-  { id: 'cancer', en: 'Cancer', hi: 'कर्क', tip: 'Home and family harmony take center stage. A kind check-in with a loved one lifts your mood.' },
-  { id: 'leo', en: 'Leo', hi: 'सिंह', tip: 'Lead with warmth and clarity. Collaborative discussions move smoothly when you invite input.' },
-  { id: 'virgo', en: 'Virgo', hi: 'कन्या', tip: 'Organizing one pending task clears mental space. Avoid over-analyzing small details today.' },
-  { id: 'libra', en: 'Libra', hi: 'तुला', tip: 'Balance focus with rest. Honest, gentle conversations strengthen both work and personal trust.' },
-  { id: 'scorpio', en: 'Scorpio', hi: 'वृश्चिक', tip: 'Deep focus supports research and problem-solving. Let go of minor distractions calmly.' },
-  { id: 'sagittarius', en: 'Sagittarius', hi: 'धनु', tip: 'Optimism and curiosity guide your day. Explore a new skill or plan an upcoming milestone.' },
-  { id: 'capricorn', en: 'Capricorn', hi: 'मकर', tip: 'Consistent effort builds lasting momentum. Celebrate small wins alongside long-term goals.' },
-  { id: 'aquarius', en: 'Aquarius', hi: 'कुंभ', tip: 'Creative thinking shines today. Share practical ideas with trusted colleagues or mentors.' },
-  { id: 'pisces', en: 'Pisces', hi: 'मीन', tip: 'Quiet reflection restores clarity. Protect calm personal time and keep boundaries gentle.' },
+  { id: 'aries', en: 'Aries', hi: 'मेष', num: 9, color: 'Coral Blue', time: '9:00 AM – 11:00 AM', tip: 'Channel your natural initiative into one clear priority today; calm pacing brings stronger results.', career: 'Clear focus helps finish a pending project smoothly.', family: 'Warm, patient listening deepens trust at home.', energy: 'Take a short morning walk to stay balanced.' },
+  { id: 'taurus', en: 'Taurus', hi: 'वृषभ', num: 6, color: 'Soft White', time: '10:30 AM – 12:00 PM', tip: 'Steady planning pays off today. Take a short pause before major commitments and trust practical facts.', career: 'Reliable follow-through earns quiet appreciation.', family: 'Share a relaxed meal or conversation with loved ones.', energy: 'Keep hydration and meal timings consistent.' },
+  { id: 'gemini', en: 'Gemini', hi: 'मिथुन', num: 5, color: 'Mint Green', time: '11:00 AM – 1:00 PM', tip: 'Meaningful conversations open fresh perspectives. Keep communication crisp and listen actively.', career: 'Brainstorming and emails go smoothly before afternoon.', family: 'A thoughtful message brightens a sibling or friend’s day.', energy: 'Short screen breaks refresh mental clarity.' },
+  { id: 'cancer', en: 'Cancer', hi: 'कर्क', num: 2, color: 'Pearl Cream', time: '8:00 AM – 10:00 AM', tip: 'Home and family harmony take center stage. A kind check-in with a loved one lifts your mood.', career: 'Supportive teamwork moves tasks ahead effortlessly.', family: 'Prioritize calm quality time with elders or family.', energy: 'Protect peaceful sleep hours tonight.' },
+  { id: 'leo', en: 'Leo', hi: 'सिंह', num: 1, color: 'Warm Gold', time: '12:00 PM – 2:00 PM', tip: 'Lead with warmth and clarity. Collaborative discussions move smoothly when you invite input.', career: 'Step up confidently to organize group priorities.', family: 'Express gratitude openly — it brings instant smiles.', energy: 'Steady posture and deep breathing recharge focus.' },
+  { id: 'virgo', en: 'Virgo', hi: 'कन्या', num: 5, color: 'Sage Green', time: '9:30 AM – 11:30 AM', tip: 'Organizing one pending task clears mental space. Avoid over-analyzing small details today.', career: 'Reviewing plans calmly spots a simple improvement.', family: 'Keep expectations gentle and celebrate small efforts.', energy: 'Decluttering your desk eases mental fatigue.' },
+  { id: 'libra', en: 'Libra', hi: 'तुला', num: 6, color: 'Sky Blue', time: '2:00 PM – 4:00 PM', tip: 'Balance focus with rest. Honest, gentle conversations strengthen both work and personal trust.', career: 'Diplomacy resolves a scheduling or team difference.', family: 'Shared plans feel lighter when discussed calmly.', energy: 'Evening stretching helps release tension.' },
+  { id: 'scorpio', en: 'Scorpio', hi: 'वृश्चिक', num: 8, color: 'Deep Teal', time: '4:00 PM – 6:00 PM', tip: 'Deep focus supports research and problem-solving. Let go of minor distractions calmly.', career: 'Uninterrupted focus yields strong analytical progress.', family: 'Open, calm honesty builds stronger understanding.', energy: 'Quiet evening music helps unwind smoothly.' },
+  { id: 'sagittarius', en: 'Sagittarius', hi: 'धनु', num: 3, color: 'Saffron', time: '10:00 AM – 12:00 PM', tip: 'Optimism and curiosity guide your day. Explore a new skill or plan an upcoming milestone.', career: 'Learning something practical sparks fresh motivation.', family: 'Plan a joyful weekend outing or catch-up.', energy: 'Sunlight and light movement boost your mood.' },
+  { id: 'capricorn', en: 'Capricorn', hi: 'मकर', num: 8, color: 'Slate Blue', time: '11:30 AM – 1:30 PM', tip: 'Consistent effort builds lasting momentum. Celebrate small wins alongside long-term goals.', career: 'Disciplined execution puts you ahead of schedule.', family: 'Unplug briefly to be fully present at home.', energy: 'Steady pacing prevents late-day burnout.' },
+  { id: 'aquarius', en: 'Aquarius', hi: 'कुंभ', num: 4, color: 'Electric Blue', time: '3:00 PM – 5:00 PM', tip: 'Creative thinking shines today. Share practical ideas with trusted colleagues or mentors.', career: 'Innovative approaches simplify a routine task.', family: 'Connect with a friend who shares your curiosity.', energy: 'Try 5 minutes of quiet breathing between tasks.' },
+  { id: 'pisces', en: 'Pisces', hi: 'मीन', num: 7, color: 'Lavender', time: '6:00 PM – 7:30 PM', tip: 'Quiet reflection restores clarity. Protect calm personal time and keep boundaries gentle.', career: 'Creative and thoughtful work flows best quietly.', family: 'Compassionate listening makes someone feel valued.', energy: 'Restful evening routines sharpen tomorrow’s focus.' },
 ];
 
 const ADMIN_DEMO_ID = '00000000-0000-4000-8000-000000000001';
@@ -180,6 +180,7 @@ export default function App() {
   const [panchang, setPanchang] = useState<Record<string, string | number> | null>(null);
   const [scholars, setScholars] = useState<ScholarItem[]>([]);
   const [selectedRashi, setSelectedRashi] = useState(RASHI_LIST[0].id);
+  const [rashiPeriod, setRashiPeriod] = useState<'today' | 'weekly' | 'monthly'>('today');
   const [quickName, setQuickName] = useState('');
   const [quickDob, setQuickDob] = useState('1995-05-15');
   const [quickTob, setQuickTob] = useState('09:30');
@@ -865,11 +866,26 @@ export default function App() {
               </div>
             )}
 
-            {/* Interactive 12-Rashi Daily Rashifal */}
+            {/* Interactive 12-Rashi Daily Horoscope (AstroSage-inspired, calm & positive) */}
             <div className="rounded-3xl border border-gold/20 bg-slatecard p-6 shadow-sm">
-              <div className="flex items-center justify-between">
-                <h2 className="text-base font-semibold text-ivory">Today&apos;s Rashifal (Daily Horoscope)</h2>
-                <span className="text-xs text-gold">Calm · Positive Guidance</span>
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <h2 className="text-base font-semibold text-ivory">Today&apos;s Rashifal (Horoscope)</h2>
+                  <p className="text-xs text-muted">Calm, practical guidance for every Moon sign</p>
+                </div>
+                <div className="flex rounded-xl bg-obsidian p-1 text-xs">
+                  {(['today', 'weekly', 'monthly'] as const).map((p) => (
+                    <button
+                      key={p}
+                      onClick={() => setRashiPeriod(p)}
+                      className={`rounded-lg px-3 py-1 font-medium capitalize transition ${
+                        rashiPeriod === p ? 'bg-gold text-white' : 'text-muted hover:text-ivory'
+                      }`}
+                    >
+                      {p}
+                    </button>
+                  ))}
+                </div>
               </div>
               <div className="mt-4 grid grid-cols-3 gap-2 sm:grid-cols-6">
                 {RASHI_LIST.map((r) => (
@@ -889,10 +905,32 @@ export default function App() {
               </div>
               {(() => {
                 const active = RASHI_LIST.find((x) => x.id === selectedRashi) ?? RASHI_LIST[0];
+                const prefix = rashiPeriod === 'today' ? 'Today' : rashiPeriod === 'weekly' ? 'This Week' : 'This Month';
                 return (
-                  <div className="mt-4 rounded-2xl border border-gold/15 bg-elevated p-4 text-sm">
-                    <div className="font-semibold text-gold">{active.en} ({active.hi}) — Daily Reflection</div>
-                    <p className="mt-1 text-xs leading-relaxed text-ivory">{active.tip}</p>
+                  <div className="mt-4 space-y-3 rounded-2xl border border-gold/15 bg-elevated p-5 text-sm">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <div className="font-bold text-gold">{active.en} ({active.hi}) — {prefix}</div>
+                      <button
+                        onClick={() => {
+                          setInput(`Share ${rashiPeriod} calm guidance for my ${active.en} Moon sign.`);
+                          setTab('chat');
+                        }}
+                        className="rounded-lg bg-gold px-3 py-1 text-[11px] font-semibold text-white hover:bg-gold-dark"
+                      >
+                        Ask AI About {active.en} →
+                      </button>
+                    </div>
+                    <p className="text-xs leading-relaxed text-ivory">{active.tip}</p>
+                    <div className="grid gap-2.5 sm:grid-cols-3">
+                      <div className="rounded-xl bg-white p-3 text-xs"><div className="font-semibold text-gold">Career &amp; Work</div><p className="mt-1 text-muted">{active.career}</p></div>
+                      <div className="rounded-xl bg-white p-3 text-xs"><div className="font-semibold text-gold">Family &amp; Harmony</div><p className="mt-1 text-muted">{active.family}</p></div>
+                      <div className="rounded-xl bg-white p-3 text-xs"><div className="font-semibold text-gold">Focus &amp; Energy</div><p className="mt-1 text-muted">{active.energy}</p></div>
+                    </div>
+                    <div className="flex flex-wrap gap-2 text-[11px]">
+                      <span className="rounded-full bg-white px-3 py-1 text-ivory"><strong>Lucky Number:</strong> {active.num}</span>
+                      <span className="rounded-full bg-white px-3 py-1 text-ivory"><strong>Lucky Color:</strong> {active.color}</span>
+                      <span className="rounded-full bg-white px-3 py-1 text-ivory"><strong>Best Window:</strong> {active.time}</span>
+                    </div>
                   </div>
                 );
               })()}
