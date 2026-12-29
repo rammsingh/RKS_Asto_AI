@@ -36,9 +36,13 @@ interface ScholarItem {
   bio: string;
   disciplines: string[];
   languages: string[];
+  experienceYears?: number;
   sessionFeeInr: number;
   sessionFeeUsd: number;
   avgRating: number;
+  totalSessions?: number;
+  availability?: 'online' | 'busy' | 'scheduled';
+  verified?: boolean;
 }
 
 interface VaultItem {
@@ -163,6 +167,10 @@ export default function App() {
   const [panchang, setPanchang] = useState<Record<string, string | number> | null>(null);
   const [scholars, setScholars] = useState<ScholarItem[]>([]);
   const [selectedRashi, setSelectedRashi] = useState(RASHI_LIST[0].id);
+  const [expertQuery, setExpertQuery] = useState('');
+  const [expertDiscipline, setExpertDiscipline] = useState('All');
+  const [expertLang, setExpertLang] = useState('All');
+  const [expertSort, setExpertSort] = useState<'rating' | 'experience' | 'price'>('rating');
 
   // Chat state
   const [agentSlug, setAgentSlug] = useState('vedic-guru-aarav');
@@ -1024,24 +1032,121 @@ export default function App() {
           </div>
         )}
 
-        {/* 1-TO-1 EXPERTS */}
+        {/* 1-TO-1 EXPERTS (Varta-inspired discovery, filters, availability & verification) */}
         {tab === 'scholars' && (
-          <div className="mx-auto max-w-3xl space-y-4">
-            <h2 className="text-lg font-semibold text-gold">1-to-1 Voice Conversation with Experts</h2>
-            <p className="text-sm text-muted">Book a private, live 1-to-1 voice conversation in your preferred language.</p>
+          <div className="mx-auto max-w-5xl space-y-5">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h2 className="text-xl font-semibold text-ivory">Talk to Verified Experts</h2>
+                <p className="text-sm text-muted">Private, live 1-to-1 voice conversation in your preferred language.</p>
+              </div>
+              <span className="rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1 text-xs font-medium text-emerald-700">
+                ● {scholars.filter((s) => s.availability === 'online').length} Online Now
+              </span>
+            </div>
+
+            {/* Search & Filters */}
+            <div className="grid gap-2.5 rounded-2xl border border-gold/20 bg-slatecard p-4 shadow-sm sm:grid-cols-4">
+              <input
+                value={expertQuery}
+                onChange={(e) => setExpertQuery(e.target.value)}
+                placeholder="Search name, skill, language..."
+                className="min-h-[42px] rounded-xl border border-gold/20 bg-obsidian px-3 text-xs text-ivory outline-none focus:border-gold"
+              />
+              <select
+                value={expertDiscipline}
+                onChange={(e) => setExpertDiscipline(e.target.value)}
+                className="min-h-[42px] rounded-xl border border-gold/20 bg-obsidian px-3 text-xs text-ivory outline-none"
+              >
+                {['All', 'Vedic / Parashari', 'KP Astrology', 'Vastu Shastra', 'Tarot', 'Numerology', 'Prashna'].map((d) => (
+                  <option key={d} value={d}>{d === 'All' ? 'All Specialties' : d}</option>
+                ))}
+              </select>
+              <select
+                value={expertLang}
+                onChange={(e) => setExpertLang(e.target.value)}
+                className="min-h-[42px] rounded-xl border border-gold/20 bg-obsidian px-3 text-xs text-ivory outline-none"
+              >
+                {['All', 'English', 'Hindi', 'Tamil', 'Marathi', 'Malayalam', 'Gujarati', 'Sanskrit'].map((l) => (
+                  <option key={l} value={l}>{l === 'All' ? 'All Languages' : l}</option>
+                ))}
+              </select>
+              <select
+                value={expertSort}
+                onChange={(e) => setExpertSort(e.target.value as 'rating' | 'experience' | 'price')}
+                className="min-h-[42px] rounded-xl border border-gold/20 bg-obsidian px-3 text-xs text-ivory outline-none"
+              >
+                <option value="rating">Sort: Highest Rated</option>
+                <option value="experience">Sort: Most Experienced</option>
+                <option value="price">Sort: Price Low → High</option>
+              </select>
+            </div>
+
+            {/* Optional Family Profile tip */}
+            <div className="rounded-xl border border-gold/15 bg-elevated px-4 py-2.5 text-xs text-muted">
+              Tip: Save your birth profile in <button onClick={() => setTab('vault')} className="font-semibold text-gold underline">Family</button> so your expert can review your chart smoothly during your 1-to-1 voice conversation.
+            </div>
+
             <div className="grid gap-4 sm:grid-cols-2">
-              {scholars.map((s) => (
-                <div key={s.id} className="rounded-2xl border border-gold/20 bg-slatecard p-5">
-                  <div className="font-medium text-ivory">{s.displayName}</div>
-                  <div className="mt-1 text-xs text-muted">
-                    {s.disciplines.join(' · ')} · {currency === 'INR' ? `₹${s.sessionFeeInr.toLocaleString('en-IN')}` : `$${s.sessionFeeUsd}`} · ★ {s.avgRating}
-                  </div>
-                  <p className="mt-2 text-xs text-muted">{s.bio}</p>
-                  <button onClick={() => bookSession(s.id)} className="mt-4 min-h-[42px] w-full rounded-xl bg-gold/15 text-xs font-medium text-gold border border-gold/40 hover:bg-gold/25">
-                    Book 1-to-1 Voice Session
-                  </button>
-                </div>
-              ))}
+              {scholars
+                .filter((s) => {
+                  const q = expertQuery.trim().toLowerCase();
+                  if (q && !`${s.displayName} ${s.disciplines.join(' ')} ${s.languages.join(' ')}`.toLowerCase().includes(q)) return false;
+                  if (expertDiscipline !== 'All' && !s.disciplines.includes(expertDiscipline)) return false;
+                  if (expertLang !== 'All' && !s.languages.includes(expertLang)) return false;
+                  return true;
+                })
+                .sort((a, b) => {
+                  if (expertSort === 'experience') return (b.experienceYears ?? 0) - (a.experienceYears ?? 0);
+                  if (expertSort === 'price') return (currency === 'INR' ? a.sessionFeeInr - b.sessionFeeInr : a.sessionFeeUsd - b.sessionFeeUsd);
+                  return b.avgRating - a.avgRating;
+                })
+                .map((s) => {
+                  const status = s.availability ?? 'online';
+                  const statusCls =
+                    status === 'online'
+                      ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                      : status === 'busy'
+                      ? 'bg-amber-50 text-amber-700 border-amber-200'
+                      : 'bg-slate-100 text-slate-600 border-slate-200';
+                  const statusLabel = status === 'online' ? 'Online' : status === 'busy' ? 'Busy' : 'By Schedule';
+                  return (
+                    <div key={s.id} className="flex flex-col justify-between rounded-2xl border border-gold/20 bg-slatecard p-5 shadow-sm transition hover:border-gold">
+                      <div>
+                        <div className="flex items-start justify-between gap-2">
+                          <div>
+                            <div className="flex items-center gap-1.5 font-semibold text-ivory">
+                              <span>{s.displayName}</span>
+                              {s.verified && <CheckCircle2 className="h-4 w-4 text-gold" />}
+                            </div>
+                            <div className="mt-1 text-xs font-medium text-gold">{s.disciplines.join(' · ')}</div>
+                          </div>
+                          <span className={`shrink-0 rounded-full border px-2.5 py-0.5 text-[11px] font-medium ${statusCls}`}>
+                            ● {statusLabel}
+                          </span>
+                        </div>
+                        <p className="mt-2.5 text-xs leading-relaxed text-muted">{s.bio}</p>
+                        <div className="mt-3 flex flex-wrap gap-1.5 text-[11px] text-muted">
+                          <span className="rounded-md bg-obsidian px-2 py-0.5">{s.languages.join(', ')}</span>
+                          <span className="rounded-md bg-obsidian px-2 py-0.5">{s.experienceYears ?? 10}+ yrs exp</span>
+                          <span className="rounded-md bg-obsidian px-2 py-0.5">★ {s.avgRating} ({s.totalSessions ?? 100}+ sessions)</span>
+                        </div>
+                      </div>
+                      <div className="mt-4 flex items-center justify-between gap-3 border-t border-gold/10 pt-3">
+                        <div className="text-base font-bold text-ivory">
+                          {currency === 'INR' ? `₹${s.sessionFeeInr.toLocaleString('en-IN')}` : `$${s.sessionFeeUsd}`}
+                          <span className="text-[11px] font-normal text-muted"> / session</span>
+                        </div>
+                        <button
+                          onClick={() => bookSession(s.id)}
+                          className="min-h-[40px] rounded-xl bg-gold px-4 text-xs font-semibold text-white hover:bg-gold-dark"
+                        >
+                          {status === 'online' ? 'Book 1-to-1 Voice Now' : 'Schedule Session'}
+                        </button>
+                      </div>
+                    </div>
+                  );
+                })}
             </div>
           </div>
         )}

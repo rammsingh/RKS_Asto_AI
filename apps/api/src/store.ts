@@ -126,6 +126,9 @@ export interface ScholarRecord {
   sessionFeeInr: number;
   sessionFeeUsd: number;
   avgRating: number;
+  totalSessions?: number;
+  availability?: 'online' | 'busy' | 'scheduled';
+  verified?: boolean;
   approvalStatus: 'submitted' | 'approved' | 'rejected' | 'suspended';
   panEncryptedHex?: string;
   ndaSignedAt?: string;
@@ -231,8 +234,10 @@ export class AppStore {
     }
 
     const scholarList: ScholarRecord[] = [
-      { id: randomUUID(), displayName: 'Acharya Raghavendra Shastri', bio: '18+ years in Parashari Vedic astrology and Vimshottari Dasha timing.', disciplines: ['Vedic / Parashari', 'Prashna'], languages: ['Hindi', 'English', 'Sanskrit'], experienceYears: 18, sessionFeeInr: 5000, sessionFeeUsd: 120, avgRating: 4.9, approvalStatus: 'approved', ndaSignedAt: new Date().toISOString() },
-      { id: randomUUID(), displayName: 'Dr. Kavita Nair', bio: 'Specialist in KP astrology, Vastu harmony, and executive milestone planning.', disciplines: ['KP Astrology', 'Vastu Shastra'], languages: ['English', 'Malayalam', 'Hindi'], experienceYears: 14, sessionFeeInr: 5000, sessionFeeUsd: 120, avgRating: 4.8, approvalStatus: 'approved', ndaSignedAt: new Date().toISOString() },
+      { id: randomUUID(), displayName: 'Acharya Raghavendra Shastri', bio: '18+ years in Parashari Vedic astrology, life milestones, and Vimshottari Dasha timing.', disciplines: ['Vedic / Parashari', 'Prashna'], languages: ['Hindi', 'English', 'Sanskrit'], experienceYears: 18, sessionFeeInr: 5000, sessionFeeUsd: 120, avgRating: 4.9, totalSessions: 412, availability: 'online', verified: true, approvalStatus: 'approved', ndaSignedAt: new Date().toISOString() },
+      { id: randomUUID(), displayName: 'Dr. Kavita Nair', bio: 'Specialist in KP astrology, Vastu harmony, and calm executive transition planning.', disciplines: ['KP Astrology', 'Vastu Shastra'], languages: ['English', 'Malayalam', 'Hindi'], experienceYears: 14, sessionFeeInr: 5000, sessionFeeUsd: 120, avgRating: 4.8, totalSessions: 289, availability: 'online', verified: true, approvalStatus: 'approved', ndaSignedAt: new Date().toISOString() },
+      { id: randomUUID(), displayName: 'Meera Kulkarni', bio: 'Compassionate guidance using Tarot reflection, Numerology, and family harmony coaching.', disciplines: ['Tarot', 'Numerology'], languages: ['Marathi', 'Hindi', 'English'], experienceYears: 11, sessionFeeInr: 3500, sessionFeeUsd: 85, avgRating: 4.7, totalSessions: 196, availability: 'busy', verified: true, approvalStatus: 'approved', ndaSignedAt: new Date().toISOString() },
+      { id: randomUUID(), displayName: 'Pt. Subramanian Iyer', bio: 'Trusted South & North Indian Vedic timing expert focused on career and marriage compatibility.', disciplines: ['Vedic / Parashari', 'KP Astrology'], languages: ['Tamil', 'English', 'Gujarati'], experienceYears: 22, sessionFeeInr: 6500, sessionFeeUsd: 150, avgRating: 4.9, totalSessions: 538, availability: 'scheduled', verified: true, approvalStatus: 'approved', ndaSignedAt: new Date().toISOString() },
     ];
     for (const s of scholarList) this.scholars.set(s.id, s);
 
