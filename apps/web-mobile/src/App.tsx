@@ -287,6 +287,15 @@ export default function App() {
   const [aiQuery, setAiQuery] = useState('');
   const [aiDiscipline, setAiDiscipline] = useState('All');
   const [aiLang, setAiLang] = useState('All');
+  const [showSavedAiOnly, setShowSavedAiOnly] = useState(false);
+  const [savedAi, setSavedAi] = useState<string[]>(() => {
+    try {
+      const raw = localStorage.getItem('rks_saved_ai');
+      return raw ? JSON.parse(raw) : [];
+    } catch {
+      return [];
+    }
+  });
   const [input, setInput] = useState('');
   const [messages, setMessages] = useState<ChatMsg[]>([]);
   const [remaining, setRemaining] = useState<number>(5);
@@ -1518,6 +1527,7 @@ export default function App() {
           const activePersona = AI_ASTROLOGERS.find((a) => a.slug === agentSlug) ?? AI_ASTROLOGERS[0];
           const aq = aiQuery.trim().toLowerCase();
           const filteredAi = AI_ASTROLOGERS.filter((a) => {
+            if (showSavedAiOnly && !savedAi.includes(a.slug)) return false;
             if (aiDiscipline !== 'All' && a.discipline !== aiDiscipline) return false;
             if (aiLang !== 'All' && !a.langList.includes(aiLang)) return false;
             if (aq && !`${a.name} ${a.discipline} ${a.specialty} ${a.langs} ${a.desc}`.toLowerCase().includes(aq)) return false;
@@ -1617,10 +1627,33 @@ export default function App() {
                 </select>
               </div>
 
-              {/* 12 Specialized AI Astrologer Cards (3-column expert-style grid) */}
+              {/* 17 Specialized AI Astrologer Cards (3-column expert-style grid) */}
+              <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-muted">
+                <span>Showing <strong className="text-ivory">{filteredAi.length}</strong> specialized AI guides</span>
+                <button
+                  onClick={() => setShowSavedAiOnly((v) => !v)}
+                  className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-[11px] font-semibold transition ${
+                    showSavedAiOnly ? 'border-gold bg-gold text-white' : 'border-gold/25 bg-white text-gold'
+                  }`}
+                >
+                  <Bookmark className="h-3.5 w-3.5" /> Saved ({savedAi.length})
+                </button>
+              </div>
               <div className="grid gap-3.5 sm:grid-cols-2 lg:grid-cols-3">
                 {filteredAi.map((a) => {
                   const selected = agentSlug === a.slug;
+                  const isSaved = savedAi.includes(a.slug);
+                  const toggleAiSave = () => {
+                    setSavedAi((prev) => {
+                      const next = prev.includes(a.slug) ? prev.filter((id) => id !== a.slug) : [...prev, a.slug];
+                      try {
+                        localStorage.setItem('rks_saved_ai', JSON.stringify(next));
+                      } catch {
+                        // ignore
+                      }
+                      return next;
+                    });
+                  };
                   return (
                     <div
                       key={a.slug}
@@ -1639,9 +1672,20 @@ export default function App() {
                               <div className="text-[11px] font-semibold text-gold">{a.discipline}</div>
                             </div>
                           </div>
-                          <span className="shrink-0 rounded-full border border-emerald-200 bg-emerald-50 px-2 py-0.5 text-[10px] font-semibold text-emerald-700">
-                            ● 24×7
-                          </span>
+                          <div className="flex shrink-0 items-center gap-1">
+                            <span className="rounded-full border border-emerald-200 bg-emerald-50 px-2 py-0.5 text-[10px] font-semibold text-emerald-700">
+                              ● 24×7
+                            </span>
+                            <button
+                              onClick={toggleAiSave}
+                              aria-label="Bookmark AI guide"
+                              className={`flex h-7 w-7 items-center justify-center rounded-full border transition ${
+                                isSaved ? 'border-gold bg-gold text-white' : 'border-gold/20 bg-obsidian text-muted hover:text-gold'
+                              }`}
+                            >
+                              <Bookmark className="h-3.5 w-3.5" />
+                            </button>
+                          </div>
                         </div>
                         <div className="mt-2.5 text-xs font-medium text-ivory">{a.specialty}</div>
                         <p className="mt-1 text-[11px] leading-relaxed text-muted">{a.desc}</p>
