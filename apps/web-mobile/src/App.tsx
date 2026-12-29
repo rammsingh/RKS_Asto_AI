@@ -16,9 +16,11 @@ import {
   HeartHandshake,
   Crown,
   Lock,
+  LogIn,
+  CreditCard,
 } from 'lucide-react';
 
-type Tab = 'home' | 'chat' | 'vault' | 'scholars' | 'account' | 'admin';
+type Tab = 'home' | 'chat' | 'vault' | 'scholars' | 'pricing' | 'account' | 'admin' | 'auth';
 type ViewMode = 'member' | 'scholar' | 'concierge' | 'ops' | 'admin';
 
 interface ChatMsg {
@@ -179,6 +181,9 @@ export default function App() {
   const [vSec9, setVSec9] = useState(false);
 
   // Account / Extra view request
+  const [authSubMode, setAuthSubMode] = useState<'login' | 'register'>('login');
+  const [regName, setRegName] = useState('');
+  const [regEmail, setRegEmail] = useState('');
   const [reqMode, setReqMode] = useState<ViewMode>('scholar');
   const [reqReason, setReqReason] = useState('');
   const [deleteEmail, setDeleteEmail] = useState('');
@@ -262,6 +267,45 @@ export default function App() {
     notify(`Welcome! Signed in with ${provider === 'apple' ? 'Apple' : 'Google'}.`);
   }
 
+  async function submitEmailAuth() {
+    if (!regEmail.trim()) {
+      notify('Please enter your email address.');
+      return;
+    }
+    const res = await fetch('/api/auth/oauth', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        provider: 'google',
+        idToken: `email-${regEmail.trim().toLowerCase()}`,
+        deviceIdHash: 'local-browser-device-01',
+        platform: 'web',
+        preferredLanguage: lang,
+        email: regEmail.trim().toLowerCase(),
+        fullName: regName.trim() || 'Member',
+      }),
+    });
+    const data = await res.json();
+    if (!res.ok) {
+      notify(data.error || 'Could not complete sign in.');
+      return;
+    }
+    setUserId(data.user.id);
+    setUserName(data.user.fullName || 'Member');
+    setUserTier(data.user.tierCode);
+    setIsSuperAdmin(data.user.role === 'super_admin');
+    setAllowedModes(data.user.allowedModes || ['member']);
+    setActiveMode(data.user.activeMode || 'member');
+    setRemaining(Math.max(0, 5 - (data.user.lifetimeChatUsed ?? 0)));
+    if (authSubMode === 'login') {
+      setOnboarded(true);
+      setTab('home');
+      notify(`Welcome back, ${data.user.fullName || 'Member'}!`);
+    } else {
+      notify('Account created! Please complete the quick 18+ confirmation below.');
+    }
+  }
+
   async function switchMode(mode: ViewMode) {
     if (!userId) return;
     const res = await fetch('/api/access/switch-mode', {
@@ -295,6 +339,7 @@ export default function App() {
     });
     if (res.ok) {
       setOnboarded(true);
+      setTab('home');
       await loadVault(userId);
       notify('You are all set. Welcome to RKS Astro!');
     }
@@ -514,6 +559,7 @@ export default function App() {
     { id: 'chat', label: 'Ask AI', icon: MessageSquare },
     { id: 'vault', label: 'Family', icon: Users },
     { id: 'scholars', label: 'Experts', icon: Phone },
+    { id: 'pricing', label: 'Pricing', icon: CreditCard },
     { id: 'account', label: 'Account', icon: ShieldCheck },
     ...(isSuperAdmin || allowedModes.includes('admin')
       ? [{ id: 'admin' as Tab, label: 'Admin', icon: Settings }]
@@ -571,10 +617,31 @@ export default function App() {
               </select>
             </div>
 
-            {userId && (
-              <span className="rounded-full bg-elevated px-2.5 py-1 text-[11px] text-gold">
+            <button
+              onClick={() => setTab('pricing')}
+              className="hidden rounded-full border border-gold/20 bg-slatecard px-3 py-1.5 text-xs font-medium text-ivory hover:border-gold hover:text-gold sm:inline-flex"
+            >
+              Pricing
+            </button>
+
+            {userId ? (
+              <button
+                onClick={() => setTab('account')}
+                className="rounded-full bg-elevated px-3 py-1.5 text-xs font-semibold text-gold"
+              >
                 {userName}
-              </span>
+              </button>
+            ) : (
+              <button
+                onClick={() => {
+                  setAuthSubMode('login');
+                  setTab('auth');
+                }}
+                className="inline-flex min-h-[36px] items-center gap-1.5 rounded-full bg-gold px-4 py-1.5 text-xs font-semibold text-white shadow-sm hover:bg-gold-dark"
+              >
+                <LogIn className="h-3.5 w-3.5" />
+                <span>Login / Sign In</span>
+              </button>
             )}
           </div>
         </div>
@@ -582,7 +649,7 @@ export default function App() {
 
       <main className="mx-auto max-w-6xl px-4 py-6 pb-24">
         {toast && (
-          <div className="mb-4 flex items-center gap-2 rounded-xl border border-gold/30 bg-slatecard px-4 py-2.5 text-xs text-gold">
+          <div className="mb-4 flex items-center gap-2 rounded-xl border border-gold/30 bg-slatecard px-4 py-2.5 text-xs text-gold shadow-sm">
             <CheckCircle2 className="h-4 w-4 shrink-0" />
             <span>{toast}</span>
           </div>
@@ -600,37 +667,90 @@ export default function App() {
           </div>
         )}
 
-        {/* Friendly Sign-In & Welcome Card */}
-        {(!userId || !onboarded) && tab !== 'account' && tab !== 'admin' && (
-          <section className="mx-auto mb-8 max-w-xl rounded-3xl border border-gold/25 bg-slatecard p-6 sm:p-8 shadow-lg">
-            <h1 className="text-2xl font-semibold text-ivory">Namaste — Welcome to Calm Guidance</h1>
-            <p className="mt-2 text-sm text-muted">
+        {/* DEDICATED LOGIN / NEW REGISTRATION PAGE */}
+        {tab === 'auth' && (
+          <section className="mx-auto my-4 max-w-lg rounded-3xl border border-gold/25 bg-slatecard p-6 sm:p-8 shadow-sm">
+            <div className="mb-5 flex rounded-2xl bg-obsidian p-1">
+              <button
+                onClick={() => setAuthSubMode('login')}
+                className={`flex-1 rounded-xl py-2.5 text-xs font-semibold transition ${
+                  authSubMode === 'login' ? 'bg-gold text-white shadow-sm' : 'text-muted hover:text-ivory'
+                }`}
+              >
+                Sign In
+              </button>
+              <button
+                onClick={() => setAuthSubMode('register')}
+                className={`flex-1 rounded-xl py-2.5 text-xs font-semibold transition ${
+                  authSubMode === 'register' ? 'bg-gold text-white shadow-sm' : 'text-muted hover:text-ivory'
+                }`}
+              >
+                New Registration
+              </button>
+            </div>
+
+            <h1 className="text-2xl font-semibold text-ivory">
+              {authSubMode === 'login' ? 'Welcome Back' : 'Namaste — Create Your Account'}
+            </h1>
+            <p className="mt-1.5 text-sm text-muted">
               Your daily Panchang, personal birth chart, 1-to-1 voice conversation in all languages, and private family profiles — completely ad-free.
             </p>
+
             {!userId ? (
-              <div className="mt-6 space-y-3">
+              <div className="mt-6 space-y-4">
+                <div className="space-y-2.5">
+                  {authSubMode === 'register' && (
+                    <input
+                      value={regName}
+                      onChange={(e) => setRegName(e.target.value)}
+                      placeholder="Full Name"
+                      className="min-h-[44px] w-full rounded-xl border border-gold/20 bg-obsidian px-4 text-sm text-ivory outline-none focus:border-gold"
+                    />
+                  )}
+                  <input
+                    type="email"
+                    value={regEmail}
+                    onChange={(e) => setRegEmail(e.target.value)}
+                    placeholder="Email Address"
+                    className="min-h-[44px] w-full rounded-xl border border-gold/20 bg-obsidian px-4 text-sm text-ivory outline-none focus:border-gold"
+                  />
+                  <button
+                    onClick={submitEmailAuth}
+                    className="min-h-[46px] w-full rounded-2xl bg-gold px-4 text-sm font-semibold text-white hover:bg-gold-dark"
+                  >
+                    {authSubMode === 'login' ? 'Sign In with Email' : 'Create Free Account'}
+                  </button>
+                </div>
+
+                <div className="flex items-center gap-3 text-[11px] text-muted">
+                  <span className="h-px flex-1 bg-gold/15" />
+                  <span>or continue with</span>
+                  <span className="h-px flex-1 bg-gold/15" />
+                </div>
+
                 <div className="flex flex-col gap-3 sm:flex-row">
                   <button
                     onClick={() => signIn('google')}
-                    className="min-h-[46px] flex-1 rounded-2xl bg-gold px-4 py-3 text-sm font-semibold text-white hover:opacity-95"
+                    className="min-h-[44px] flex-1 rounded-2xl border border-gold/25 bg-elevated px-4 text-sm font-medium text-ivory hover:border-gold"
                   >
                     Continue with Google
                   </button>
                   <button
                     onClick={() => signIn('apple')}
-                    className="min-h-[46px] flex-1 rounded-2xl border border-ivory/25 bg-elevated px-4 py-3 text-sm font-medium text-ivory hover:bg-ivory/10"
+                    className="min-h-[44px] flex-1 rounded-2xl border border-ivory/20 bg-white px-4 text-sm font-medium text-ivory hover:bg-obsidian"
                   >
                     Continue with Apple
                   </button>
                 </div>
+
                 <button
                   onClick={() => signIn('super_admin')}
-                  className="flex min-h-[42px] w-full items-center justify-center gap-2 rounded-2xl border border-gold/30 bg-obsidian px-4 text-xs text-gold hover:bg-gold/10"
+                  className="flex min-h-[42px] w-full items-center justify-center gap-2 rounded-2xl border border-gold/30 bg-obsidian px-4 text-xs font-medium text-gold hover:bg-elevated"
                 >
                   <Crown className="h-4 w-4" /> Sign in as Super Admin (View &amp; Manage All Modes)
                 </button>
               </div>
-            ) : (
+            ) : !onboarded ? (
               <div className="mt-5 space-y-3 text-sm">
                 <label className="flex cursor-pointer items-start gap-2.5 rounded-xl bg-obsidian p-3">
                   <input type="checkbox" checked={age18} onChange={(e) => setAge18(e.target.checked)} className="mt-1" />
@@ -646,6 +766,13 @@ export default function App() {
                   className="min-h-[46px] w-full rounded-2xl bg-gold px-4 py-3 font-semibold text-white disabled:opacity-40"
                 >
                   Start My Journey
+                </button>
+              </div>
+            ) : (
+              <div className="mt-6 text-center">
+                <p className="text-sm text-ivory">You are signed in as <strong>{userName}</strong>.</p>
+                <button onClick={() => setTab('home')} className="mt-4 min-h-[42px] rounded-xl bg-gold px-6 text-xs font-semibold text-white">
+                  Go to Home
                 </button>
               </div>
             )}
@@ -728,30 +855,47 @@ export default function App() {
                 );
               })()}
             </div>
+          </div>
+        )}
 
-            <div>
-              <div className="mb-3 flex items-center justify-between">
-                <h2 className="text-base font-semibold text-ivory">Simple, Transparent Plans</h2>
-                <span className="text-xs text-gold">{countryCode === 'IN' ? 'Showing India prices (₹)' : 'Showing International prices ($)'}</span>
+        {/* DEDICATED PRICING PAGE */}
+        {tab === 'pricing' && (
+          <div className="space-y-6">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h1 className="text-2xl font-semibold text-ivory">Simple, Transparent Plans</h1>
+                <p className="mt-1 text-sm text-muted">Choose what fits you best. Completely ad-free, cancel anytime.</p>
               </div>
-              <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-                {PLANS.map((p) => (
-                  <div key={p.code} className="flex flex-col justify-between rounded-2xl border border-gold/20 bg-slatecard p-5 transition hover:border-gold/50">
-                    <div>
-                      <div className="text-xs font-medium text-gold">{p.name}</div>
-                      <div className="mt-2 text-2xl font-semibold text-ivory">{currency === 'INR' ? p.inr : p.usd}</div>
-                      <p className="mt-2 text-xs leading-relaxed text-muted">{p.desc}</p>
-                    </div>
-                    <button
-                      onClick={() => setTab(p.code === 'session_1to1' ? 'scholars' : 'chat')}
-                      className="mt-4 min-h-[40px] w-full rounded-xl border border-gold/30 text-xs font-medium text-gold hover:bg-gold/10"
-                    >
-                      {p.code === 'session_1to1' ? 'Choose an Expert' : 'Get Started'}
-                    </button>
-                  </div>
-                ))}
-              </div>
+              <span className="rounded-full border border-gold/25 bg-elevated px-3.5 py-1.5 text-xs font-medium text-gold">
+                {countryCode === 'IN' ? 'Showing India prices (₹)' : 'Showing International prices ($)'}
+              </span>
             </div>
+
+            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+              {PLANS.map((p) => (
+                <div key={p.code} className="flex flex-col justify-between rounded-2xl border border-gold/20 bg-slatecard p-5 shadow-sm transition hover:border-gold">
+                  <div>
+                    <div className="text-xs font-semibold text-gold">{p.name}</div>
+                    <div className="mt-2 text-2xl font-bold text-ivory">{currency === 'INR' ? p.inr : p.usd}</div>
+                    <p className="mt-2 text-xs leading-relaxed text-muted">{p.desc}</p>
+                  </div>
+                  <button
+                    onClick={() => {
+                      if (!userId && p.code !== 'free') {
+                        setAuthSubMode('register');
+                        setTab('auth');
+                        return;
+                      }
+                      setTab(p.code === 'session_1to1' ? 'scholars' : 'chat');
+                    }}
+                    className="mt-5 min-h-[42px] w-full rounded-xl border border-gold/30 text-xs font-semibold text-gold transition hover:bg-gold hover:text-white"
+                  >
+                    {p.code === 'session_1to1' ? 'Choose an Expert' : 'Get Started'}
+                  </button>
+                </div>
+              ))}
+            </div>
+
             <p className="text-center text-xs text-muted">
               For personal reflection and everyday clarity. We never show ads or ask for financial documents.
             </p>
