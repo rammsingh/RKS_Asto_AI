@@ -640,7 +640,7 @@ export default function App() {
             />
             <div>
               <div className="text-sm font-bold tracking-tight text-ivory">RKS Astro</div>
-              <div className="text-[11px] font-medium text-muted">by RKS Global AI · Ad-Free</div>
+              <div className="text-[11px] font-medium text-muted">by RKS Global AI</div>
             </div>
           </button>
 
@@ -754,7 +754,7 @@ export default function App() {
               {authSubMode === 'login' ? 'Welcome Back' : 'Namaste — Create Your Account'}
             </h1>
             <p className="mt-1.5 text-sm text-muted">
-              Your daily Panchang, personal birth chart, 1-to-1 voice conversation in all languages, and private family profiles — completely ad-free.
+              Your daily Panchang, personal birth chart, 1-to-1 voice conversation in all languages, and private family profiles.
             </p>
 
             {!userId ? (
@@ -921,7 +921,7 @@ export default function App() {
             <section className="grid gap-6 rounded-3xl bg-gradient-to-br from-gold to-gold-dark p-6 text-white shadow-md lg:grid-cols-12 lg:items-center lg:p-8">
               <div className="space-y-4 lg:col-span-7">
                 <span className="inline-flex items-center gap-1.5 rounded-full bg-white/15 px-3 py-1 text-[11px] font-medium text-white">
-                  <Sparkles className="h-3.5 w-3.5" /> Free · Private · Zero Ads
+                  <Sparkles className="h-3.5 w-3.5" /> Free · Private · 17 Languages
                 </span>
                 <h1 className="text-2xl font-bold leading-tight sm:text-3xl">
                   Your Daily Vedic Astrology &amp; Calm Life Guide
@@ -1197,7 +1197,7 @@ export default function App() {
 
             {/* Clean Trust Strip */}
             <div className="grid grid-cols-2 gap-3 rounded-2xl border border-gold/15 bg-elevated p-4 text-center text-xs sm:grid-cols-4">
-              <div><div className="font-semibold text-gold">100% Ad-Free</div><div className="text-[11px] text-muted">Clean, calm experience</div></div>
+              <div><div className="font-semibold text-gold">Calm &amp; Simple</div><div className="text-[11px] text-muted">Easy to use daily</div></div>
               <div><div className="font-semibold text-gold">Private &amp; Secure</div><div className="text-[11px] text-muted">Your data stays yours</div></div>
               <div><div className="font-semibold text-gold">17 Languages</div><div className="text-[11px] text-muted">India, UK &amp; US</div></div>
               <div><div className="font-semibold text-gold">Verified Experts</div><div className="text-[11px] text-muted">Calm, honest guidance</div></div>
@@ -1236,7 +1236,7 @@ export default function App() {
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div>
                 <h1 className="text-2xl font-semibold text-ivory">Simple, Transparent Plans</h1>
-                <p className="mt-1 text-sm text-muted">Choose what fits you best. Completely ad-free, cancel anytime.</p>
+                <p className="mt-1 text-sm text-muted">Choose what fits you best. Transparent pricing, cancel anytime.</p>
               </div>
               <span className="rounded-full border border-gold/25 bg-elevated px-3.5 py-1.5 text-xs font-medium text-gold">
                 {countryCode === 'IN' ? 'Showing India prices (₹)' : 'Showing International prices ($)'}
@@ -1315,7 +1315,7 @@ export default function App() {
             {/* Services & Report Categories Directory (real v3.0 offerings, zero gemstones/ads) */}
             <div className="rounded-3xl border border-gold/20 bg-slatecard p-6 shadow-sm">
               <h2 className="text-base font-bold text-ivory">All Services &amp; Guidance Categories</h2>
-              <p className="mt-0.5 text-xs text-muted">Choose the exact kind of clarity you need — private, ad-free, and honest.</p>
+              <p className="mt-0.5 text-xs text-muted">Choose the exact kind of clarity you need — private and honest.</p>
               <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
                 {[
                   { title: 'Instant Birth Chart', desc: 'Lagna, Moon Sign, Nakshatra & D9 summary', action: () => { setHubSection('kundli'); setTab('calendar'); } },
@@ -1350,7 +1350,7 @@ export default function App() {
             </div>
 
             <p className="text-center text-xs text-muted">
-              For personal reflection and everyday clarity. We never show ads or ask for financial documents.
+              For personal reflection and everyday clarity. We never ask for financial documents.
             </p>
           </div>
         )}
@@ -1432,7 +1432,7 @@ export default function App() {
                 <div className="flex flex-wrap items-center justify-between gap-4">
                   <div>
                     <div className="inline-flex items-center gap-1.5 rounded-full bg-white/15 px-3 py-1 text-[11px] font-medium">
-                      <span className="h-2 w-2 rounded-full bg-emerald-300" /> Online 24×7 · Instant Replies · Ad-Free
+                      <span className="h-2 w-2 rounded-full bg-emerald-300" /> Online 24×7 · Instant Replies
                     </div>
                     <h1 className="mt-2.5 text-2xl font-bold">AI Astrologers &amp; 1-to-1 Voice</h1>
                     <p className="mt-1 max-w-xl text-xs text-white/90 sm:text-sm">
@@ -2142,7 +2142,7 @@ export default function App() {
             <h2 className="mt-4 text-2xl font-bold text-gold">Enjoyed Your Free Chat?</h2>
             <p className="mt-1 text-sm font-medium text-ivory">Continue Your Calm Guidance</p>
             <p className="mt-1 text-xs text-muted">
-              Unlock more monthly AI questions, 1-to-1 voice conversation in all languages, and private family profiles — completely ad-free.
+              Unlock more monthly AI questions, 1-to-1 voice conversation in all languages, and private family profiles.
             </p>
 
             <div className="mt-5 grid gap-2.5 text-left sm:grid-cols-2">
@@ -2181,7 +2181,7 @@ export default function App() {
               Or Talk to a Premium Human Astrologer →
             </button>
             <p className="mt-3 text-[10px] text-muted">
-              Transparent pricing · Cancel anytime · Zero ads
+              Transparent pricing · Cancel anytime
             </p>
           </div>
         </div>

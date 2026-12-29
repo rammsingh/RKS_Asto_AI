@@ -240,7 +240,7 @@ export function VedicHub({
           <div className="rounded-3xl bg-gradient-to-br from-[#C62828] to-[#9E1F1F] p-6 text-white shadow-sm">
             <h1 className="text-2xl font-bold">Free Vedic Kundli (Birth Chart)</h1>
             <p className="mt-1 text-xs text-white/90 sm:text-sm">
-              Generate your Lagna, Moon Sign, Nakshatra, and Navamsa (D9) insights instantly — completely ad-free and private.
+              Generate your Lagna, Moon Sign, Nakshatra, and Navamsa (D9) insights instantly — simple and private.
             </p>
           </div>
           <div className="grid gap-5 lg:grid-cols-12">
@@ -575,7 +575,7 @@ export function VedicHub({
         <div className="space-y-5">
           <div className="rounded-3xl bg-gradient-to-br from-[#C62828] to-[#9E1F1F] p-6 text-white shadow-sm">
             <h1 className="text-2xl font-bold">Free Vedic &amp; Numerology Calculators</h1>
-            <p className="mt-1 text-xs text-white/90 sm:text-sm">Quick, private tools for personal reflection — zero ads and zero data sent externally.</p>
+            <p className="mt-1 text-xs text-white/90 sm:text-sm">Quick, private tools for personal reflection — zero data sent externally.</p>
           </div>
           <div className="rounded-2xl border border-gold/20 bg-slatecard p-6 shadow-sm">
             <div className="text-sm font-bold text-ivory">Life Path Number Calculator</div>
