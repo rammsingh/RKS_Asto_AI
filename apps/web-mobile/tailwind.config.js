@@ -3,13 +3,20 @@ export default {
   content: ['./index.html', './src/**/*.{ts,tsx}'],
   theme: {
     extend: {
+      fontFamily: {
+        sans: ['"Plus Jakarta Sans"', 'Inter', '"Noto Sans Devanagari"', 'system-ui', 'sans-serif'],
+      },
       colors: {
-        obsidian: '#0B0F17',
-        slatecard: '#141B26',
-        elevated: '#1B2433',
-        gold: '#C8A45D',
-        ivory: '#F5F1E8',
-        muted: '#9BA3B4',
+        // Matched to https://rksglobal.co.in/about
+        obsidian: '#F5F8FC',   // Soft ice-white page canvas
+        slatecard: '#FFFFFF',  // Clean white card surface
+        elevated: '#EEF4FB',   // Soft RKS blue-tint surface
+        gold: '#0E64C8',       // Exact RKS Global AI primary blue
+        'gold-dark': '#0A63C2',// Deep hover blue
+        'rks-cyan': '#00F2FF', // Brand accent cyan
+        'rks-border': '#A6BED9',
+        ivory: '#0F172A',      // Crisp deep slate primary text
+        muted: '#475569',      // Readable muted slate text
       },
     },
   },

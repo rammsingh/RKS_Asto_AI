@@ -10,17 +10,22 @@ import {
   AlertTriangle,
   Settings,
   Globe,
+  CheckCircle2,
+  Ban,
+  Eye,
+  HeartHandshake,
+  Crown,
+  Lock,
 } from 'lucide-react';
 
-type Tab = 'home' | 'chat' | 'vault' | 'scholars' | 'privacy' | 'admin';
+type Tab = 'home' | 'chat' | 'vault' | 'scholars' | 'account' | 'admin';
+type ViewMode = 'member' | 'scholar' | 'concierge' | 'ops' | 'admin';
 
 interface ChatMsg {
   id: string;
   sender: 'user' | 'assistant' | 'system';
   text: string;
-  blockedCategory?: string;
   helplines?: Array<{ service: string; region: string; number: string; hours: string }>;
-  upgradePrompt?: string;
 }
 
 interface ScholarItem {
@@ -44,6 +49,36 @@ interface VaultItem {
   chart?: { ascendantSign: string; moonSign: string; moonNakshatra: string };
 }
 
+interface AdminUserRow {
+  id: string;
+  fullName: string;
+  email: string;
+  role: string;
+  tierCode: string;
+  isBlocked: boolean;
+  activeMode: ViewMode;
+  allowedModes: ViewMode[];
+}
+
+interface AccessRequestRow {
+  id: string;
+  userName: string;
+  userEmail: string;
+  requestedModes: ViewMode[];
+  reason?: string;
+  status: 'pending' | 'approved' | 'rejected';
+}
+
+const MODE_META: Record<ViewMode, { label: string; desc: string }> = {
+  member: { label: 'Member View', desc: 'Daily guidance, chat, family & booking' },
+  scholar: { label: 'Expert View', desc: 'Manage live 1-to-1 consultations' },
+  concierge: { label: 'Concierge View', desc: 'Assist VIP & repeat members' },
+  ops: { label: 'Support View', desc: 'Help requests & safety reviews' },
+  admin: { label: 'Super Admin', desc: 'Full access, approvals & user control' },
+};
+
+const ALL_MODES: ViewMode[] = ['member', 'scholar', 'concierge', 'ops', 'admin'];
+
 const LANGUAGES = [
   { code: 'en-IN', label: 'English (India)' },
   { code: 'en-US', label: 'English (US)' },
@@ -58,12 +93,21 @@ const LANGUAGES = [
   { code: 'kn-IN', label: 'ಕನ್ನಡ' },
   { code: 'ml-IN', label: 'മലയാളം' },
   { code: 'pa-IN', label: 'ਪੰਜਾਬੀ' },
-  { code: 'ur-IN', label: 'اردو (RTL)' },
+  { code: 'ur-IN', label: 'اردو' },
   { code: 'or-IN', label: 'ଓଡ଼ିଆ' },
   { code: 'as-IN', label: 'অসমীয়া' },
   { code: 'ne-NP', label: 'नेपाली' },
   { code: 'bho-IN', label: 'भोजपुरी' },
 ];
+
+const PLANS = [
+  { code: 'free', name: 'Free Start', inr: '₹0', usd: '$0', desc: 'Today’s Panchang, birth chart & 5 free AI questions' },
+  { code: 'starter', name: 'Starter Plan', inr: '₹199/mo', usd: '$4.99/mo', desc: '40 AI questions/month, 1-to-1 voice preview in all languages & 3 family profiles' },
+  { code: 'pro', name: 'Pro Plan', inr: '₹699/mo', usd: '$19.99/mo', desc: '100 AI questions/month, 1-to-1 voice conversation in all languages & 25 family profiles' },
+  { code: 'session_1to1', name: '1-to-1 Live Session', inr: '₹5,000', usd: '$120', desc: '45–60 min private 1-to-1 voice conversation in all languages + 12-month guide' },
+];
+
+const ADMIN_DEMO_ID = '00000000-0000-4000-8000-000000000001';
 
 function detectLocalCountry(): 'IN' | 'GLOBAL' {
   try {
@@ -79,28 +123,28 @@ function detectLocalCountry(): 'IN' | 'GLOBAL' {
   return 'GLOBAL';
 }
 
-const TIERS = [
-  { code: 'free', name: 'S0 · Free Discovery', inr: '₹0', usd: '$0', desc: 'Kundli, Panchang & 5 lifetime AI Qs' },
-  { code: 'starter', name: 'S1 · Starter Clarity', inr: '₹199/mo', usd: '$4.99/mo', desc: '40 AI Qs/mo · 1-to-1 voice preview in all languages · 3 Vault profiles' },
-  { code: 'pro', name: 'S2 · Pro Executive', inr: '₹699/mo', usd: '$19.99/mo', desc: '100 AI Qs/mo · 1-to-1 voice conversation in all languages · 25 Vault profiles · Clarity Mode' },
-  { code: 'session_1to1', name: 'S3 · 1:1 Master Session', inr: '₹5,000', usd: '$120', desc: '45–60m 1-to-1 live voice conversation in all languages + 12-mo blueprint PDF' },
-];
-
-const ADMIN_DEMO_ID = '00000000-0000-4000-8000-000000000001';
-
 export default function App() {
   const initialIsIndia = detectLocalCountry() === 'IN';
   const [tab, setTab] = useState<Tab>('home');
   const [countryCode, setCountryCode] = useState<string>(initialIsIndia ? 'IN' : 'US');
   const [currency, setCurrency] = useState<'INR' | 'USD'>(initialIsIndia ? 'INR' : 'USD');
   const [lang, setLang] = useState(initialIsIndia ? 'en-IN' : 'en-US');
+
+  // Auth & multi-view state
   const [userId, setUserId] = useState<string | null>(null);
+  const [userName, setUserName] = useState<string>('Guest');
   const [userTier, setUserTier] = useState<string>('free');
+  const [isSuperAdmin, setIsSuperAdmin] = useState<boolean>(false);
+  const [activeMode, setActiveMode] = useState<ViewMode>('member');
+  const [allowedModes, setAllowedModes] = useState<ViewMode[]>(['member']);
   const [age18, setAge18] = useState(false);
   const [consent, setConsent] = useState(false);
   const [onboarded, setOnboarded] = useState(false);
+  const [toast, setToast] = useState('');
+
+  // Public content
   const [panchang, setPanchang] = useState<Record<string, string | number> | null>(null);
-  const [statusNote, setStatusNote] = useState('');
+  const [scholars, setScholars] = useState<ScholarItem[]>([]);
 
   // Chat state
   const [agentSlug, setAgentSlug] = useState('vedic-guru-aarav');
@@ -108,7 +152,7 @@ export default function App() {
   const [messages, setMessages] = useState<ChatMsg[]>([]);
   const [remaining, setRemaining] = useState<number>(5);
 
-  // Vault state
+  // Family vault state
   const [vaultProfiles, setVaultProfiles] = useState<VaultItem[]>([]);
   const [vaultMax, setVaultMax] = useState(1);
   const [vName, setVName] = useState('');
@@ -118,15 +162,16 @@ export default function App() {
   const [vSec6, setVSec6] = useState(false);
   const [vSec9, setVSec9] = useState(false);
 
-  // Scholars state
-  const [scholars, setScholars] = useState<ScholarItem[]>([]);
-
-  // DPDP Rights state
-  const [dpdpType, setDpdpType] = useState('access');
-  const [dpdpDetails, setDpdpDetails] = useState('');
+  // Account / Extra view request
+  const [reqMode, setReqMode] = useState<ViewMode>('scholar');
+  const [reqReason, setReqReason] = useState('');
   const [deleteEmail, setDeleteEmail] = useState('');
+  const [helpType, setHelpType] = useState('access');
+  const [helpNote, setHelpNote] = useState('');
 
   // Admin state
+  const [adminUsers, setAdminUsers] = useState<AdminUserRow[]>([]);
+  const [accessRequests, setAccessRequests] = useState<AccessRequestRow[]>([]);
   const [adminData, setAdminData] = useState<{
     digest?: { capturedRevenueInr: number; trackedSpendInr: number; ebitdaPct: number; estPatPct: number };
     budgetGuardrails?: Array<{ categoryKey: string; displayName: string; currentSpendInr: number; monthlyCapInr: number; lastAlertLevel: string }>;
@@ -140,9 +185,7 @@ export default function App() {
         if (cfg?.detectedCountry && cfg.detectedCountry !== 'UNKNOWN') {
           setCountryCode(cfg.detectedCountry);
           setCurrency(cfg.detectedCurrency === 'INR' ? 'INR' : 'USD');
-          if (cfg.detectedCountry === 'IN') {
-            setLang((prev) => (prev === 'en-US' ? 'en-IN' : prev));
-          }
+          if (cfg.detectedCountry === 'IN') setLang((prev) => (prev === 'en-US' ? 'en-IN' : prev));
         }
       })
       .catch(() => undefined);
@@ -156,26 +199,75 @@ export default function App() {
       .catch(() => undefined);
   }, []);
 
-  async function mockLogin(provider: 'google' | 'apple') {
+  function notify(msg: string) {
+    setToast(msg);
+    setTimeout(() => setToast((cur) => (cur === msg ? '' : cur)), 5000);
+  }
+
+  async function signIn(provider: 'google' | 'apple' | 'super_admin') {
+    if (provider === 'super_admin') {
+      setUserId(ADMIN_DEMO_ID);
+      setUserName('RKS Super Admin');
+      setUserTier('private_circle');
+      setIsSuperAdmin(true);
+      setAllowedModes([...ALL_MODES]);
+      setActiveMode('admin');
+      setOnboarded(true);
+      setTab('admin');
+      notify('Signed in as Super Admin — you can preview and control all views.');
+      await loadAdminPanel(ADMIN_DEMO_ID);
+      return;
+    }
+
     const res = await fetch('/api/auth/oauth', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
         provider,
-        idToken: `demo-${provider}-token`,
+        idToken: `demo-${provider}-${Date.now()}`,
         deviceIdHash: 'local-browser-device-01',
         platform: 'web',
         preferredLanguage: lang,
-        fullName: 'RKS Member',
+        fullName: provider === 'apple' ? 'Apple Member' : 'Google Member',
       }),
     });
-    if (res.ok) {
-      const data = await res.json();
-      setUserId(data.user.id);
-      setUserTier(data.user.tierCode);
-      setRemaining(Math.max(0, 5 - (data.user.lifetimeChatUsed ?? 0)));
-      setStatusNote(`Signed in via ${provider === 'apple' ? 'Apple' : 'Google'}.`);
+    const data = await res.json();
+    if (!res.ok) {
+      notify(data.error || 'Could not sign in right now.');
+      return;
     }
+    setUserId(data.user.id);
+    setUserName(data.user.fullName || 'Member');
+    setUserTier(data.user.tierCode);
+    setIsSuperAdmin(data.user.role === 'super_admin');
+    setAllowedModes(data.user.allowedModes || ['member']);
+    setActiveMode(data.user.activeMode || 'member');
+    setRemaining(Math.max(0, 5 - (data.user.lifetimeChatUsed ?? 0)));
+    notify(`Welcome! Signed in with ${provider === 'apple' ? 'Apple' : 'Google'}.`);
+  }
+
+  async function switchMode(mode: ViewMode) {
+    if (!userId) return;
+    const res = await fetch('/api/access/switch-mode', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'x-user-id': userId },
+      body: JSON.stringify({ mode }),
+    });
+    const data = await res.json();
+    if (!res.ok) {
+      notify(data.error || 'Super Admin approval is needed for this view.');
+      return;
+    }
+    setActiveMode(data.activeMode);
+    if (mode === 'admin') {
+      setTab('admin');
+      await loadAdminPanel(userId);
+    } else if (mode === 'scholar') {
+      setTab('scholars');
+    } else {
+      setTab('home');
+    }
+    notify(`Switched to ${MODE_META[mode].label}`);
   }
 
   async function completeOnboarding() {
@@ -188,6 +280,7 @@ export default function App() {
     if (res.ok) {
       setOnboarded(true);
       await loadVault(userId);
+      notify('You are all set. Welcome to RKS Astro!');
     }
   }
 
@@ -201,7 +294,7 @@ export default function App() {
     }
   }
 
-  async function createVaultProfile() {
+  async function saveFamilyMember() {
     if (!userId || !vName.trim()) return;
     const res = await fetch('/api/vault', {
       method: 'POST',
@@ -214,61 +307,52 @@ export default function App() {
         latitude: 28.6139,
         longitude: 77.209,
         ianaTimezone: 'Asia/Kolkata',
-        thirdPartyConsentConfirmed: vSec6,
+        thirdPartyConsentConfirmed: vRel === 'self' ? true : vSec6,
         guardianConfirmed: vSec9,
       }),
     });
     const data = await res.json();
     if (!res.ok) {
-      setStatusNote(data.error || 'Could not save profile.');
+      notify(data.error || 'Please confirm consent checkboxes and try again.');
       return;
     }
     setVName('');
-    setStatusNote(`Saved ${data.profileName} (${data.chart?.ascendantSign} Asc / ${data.chart?.moonSign} Moon).`);
+    notify(`Added ${data.profileName} to your Family Circle.`);
     await loadVault();
   }
 
   async function sendChat() {
     if (!input.trim() || !userId) return;
-    const userText = input.trim();
+    const text = input.trim();
     setInput('');
-    setMessages((m) => [...m, { id: crypto.randomUUID(), sender: 'user', text: userText }]);
-
+    setMessages((m) => [...m, { id: crypto.randomUUID(), sender: 'user', text }]);
     const res = await fetch('/api/chat', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', 'x-user-id': userId },
-      body: JSON.stringify({ agentSlug, message: userText, language: lang }),
+      body: JSON.stringify({ agentSlug, message: text, language: lang }),
     });
-    if (res.ok) {
-      const data = await res.json();
-      setRemaining(data.remainingMessages);
-      setMessages((m) => [
-        ...m,
-        {
-          id: data.messageId,
-          sender: data.sender,
-          text: data.text,
-          blockedCategory: data.blockedCategory,
-          helplines: data.helplines,
-          upgradePrompt: data.upgradePrompt,
-        },
-      ]);
+    const data = await res.json();
+    if (!res.ok) {
+      notify(data.error || 'Could not send message.');
+      return;
     }
+    setRemaining(data.remainingMessages);
+    setMessages((m) => [...m, { id: data.messageId, sender: data.sender, text: data.text, helplines: data.helplines }]);
   }
 
-  async function flagMessage(messageId: string) {
+  async function flagReply(messageId: string) {
     if (!userId) return;
     await fetch('/api/chat/report', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', 'x-user-id': userId },
-      body: JSON.stringify({ messageId, reasonCode: 'inaccurate_chart', notes: 'Flagged from chat UI' }),
+      body: JSON.stringify({ messageId, reasonCode: 'inaccurate_chart', notes: 'Flagged by user' }),
     });
-    setStatusNote('Thank you — AI response reported for safety review.');
+    notify('Thanks for letting us know. Our team will review this reply.');
   }
 
-  async function bookScholarSession(scholarId: string) {
+  async function bookSession(scholarId: string) {
     if (!userId) {
-      setStatusNote('Please sign in first to book a 1:1 Master Scholar session.');
+      notify('Please sign in first to book your 1-to-1 voice conversation.');
       return;
     }
     const res = await fetch('/api/sessions/book', {
@@ -277,41 +361,58 @@ export default function App() {
       body: JSON.stringify({ scholarId }),
     });
     const data = await res.json();
+    if (res.ok) notify(`Booked! Your confirmation invoice is ${data.invoiceNumber}.`);
+    else notify(data.error || 'Booking could not be completed.');
+  }
+
+  async function submitExtraViewRequest() {
+    if (!userId) {
+      notify('Please sign in first.');
+      return;
+    }
+    const res = await fetch('/api/access/request', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'x-user-id': userId },
+      body: JSON.stringify({ requestedModes: [reqMode], reason: reqReason }),
+    });
+    const data = await res.json();
     if (res.ok) {
-      setStatusNote(`1:1 session scheduled! Invoice: ${data.invoiceNumber} (50/50 split, 7-day hold).`);
+      setReqReason('');
+      notify(`Request sent for ${MODE_META[reqMode].label}. Waiting for Super Admin approval.`);
     } else {
-      setStatusNote(data.error || 'Booking failed.');
+      notify(data.error || 'Could not submit request.');
     }
   }
 
-  async function submitDpdpRequest() {
+  async function submitHelpRequest() {
     if (!userId) {
-      setStatusNote('Sign in to submit an authenticated DPDP rights request.');
+      notify('Please sign in to submit a privacy or support request.');
       return;
     }
     const res = await fetch('/api/dpdp/rights', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', 'x-user-id': userId },
-      body: JSON.stringify({ requestType: dpdpType, details: dpdpDetails }),
+      body: JSON.stringify({ requestType: helpType, details: helpNote }),
     });
     if (res.ok) {
-      setDpdpDetails('');
-      setStatusNote(`DPDP ${dpdpType} request logged (SLA ≤ 90 days, target 7–15 days).`);
+      setHelpNote('');
+      notify('Your request has been received. Our team will reply shortly.');
     }
   }
 
-  async function requestAccountDeletion() {
+  async function deleteAccount() {
     if (userId) {
       const res = await fetch('/api/users/me', { method: 'DELETE', headers: { 'x-user-id': userId } });
       if (res.ok) {
-        setStatusNote('In-app account deletion initiated (30-day purge; anonymized GST records retained per law).');
         setUserId(null);
         setOnboarded(false);
+        setIsSuperAdmin(false);
+        notify('Account deletion started. Your personal data will be removed safely.');
         return;
       }
     }
     if (!deleteEmail.trim()) {
-      setStatusNote('Enter your account email to submit a public deletion request.');
+      notify('Please enter your email address first.');
       return;
     }
     const res = await fetch('/api/public/delete-account', {
@@ -320,24 +421,67 @@ export default function App() {
       body: JSON.stringify({ email: deleteEmail.trim() }),
     });
     const data = await res.json();
-    setStatusNote(data.message || data.error || 'Deletion request processed.');
+    notify(data.message || data.error || 'Request submitted.');
   }
 
-  async function loadAdmin() {
-    const res = await fetch('/api/admin/dashboard', { headers: { 'x-user-id': ADMIN_DEMO_ID } });
-    if (res.ok) setAdminData(await res.json());
+  async function loadAdminPanel(uid = ADMIN_DEMO_ID) {
+    const headers = { 'x-user-id': uid };
+    const [dashRes, usersRes, reqRes] = await Promise.all([
+      fetch('/api/admin/dashboard', { headers }),
+      fetch('/api/admin/users', { headers }),
+      fetch('/api/admin/access-requests', { headers }),
+    ]);
+    if (dashRes.ok) setAdminData(await dashRes.json());
+    if (usersRes.ok) setAdminUsers((await usersRes.json()).users ?? []);
+    if (reqRes.ok) setAccessRequests((await reqRes.json()).requests ?? []);
+  }
+
+  async function setUserBlocked(targetId: string, isBlocked: boolean) {
+    const res = await fetch(`/api/admin/users/${targetId}/status`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json', 'x-user-id': ADMIN_DEMO_ID },
+      body: JSON.stringify({ isBlocked }),
+    });
+    if (res.ok) {
+      notify(isBlocked ? 'User has been blocked.' : 'User is now allowed.');
+      await loadAdminPanel();
+    }
+  }
+
+  async function toggleUserMode(target: AdminUserRow, mode: ViewMode) {
+    const has = target.allowedModes.includes(mode);
+    const next = has ? target.allowedModes.filter((m) => m !== mode) : [...target.allowedModes, mode];
+    if (next.length === 0) return;
+    const res = await fetch(`/api/admin/users/${target.id}/modes`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json', 'x-user-id': ADMIN_DEMO_ID },
+      body: JSON.stringify({ allowedModes: next }),
+    });
+    if (res.ok) {
+      notify(`Updated allowed views for ${target.fullName}.`);
+      await loadAdminPanel();
+    }
+  }
+
+  async function reviewAccessRequest(reqId: string, decision: 'approved' | 'rejected') {
+    const res = await fetch(`/api/admin/access-requests/${reqId}/review`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'x-user-id': ADMIN_DEMO_ID },
+      body: JSON.stringify({ decision }),
+    });
+    if (res.ok) {
+      notify(`Request ${decision}.`);
+      await loadAdminPanel();
+    }
   }
 
   async function toggleFlag(key: string, enabled: boolean) {
-    const res = await fetch(`/api/admin/config/${key}`, {
+    await fetch(`/api/admin/config/${key}`, {
       method: 'PATCH',
       headers: { 'Content-Type': 'application/json', 'x-user-id': ADMIN_DEMO_ID },
       body: JSON.stringify({ enabled }),
     });
-    if (res.ok) {
-      setStatusNote(`Flag ${key} set to ${enabled}`);
-      await loadAdmin();
-    }
+    await loadAdminPanel();
   }
 
   async function testAlert() {
@@ -346,160 +490,241 @@ export default function App() {
       headers: { 'Content-Type': 'application/json', 'x-user-id': ADMIN_DEMO_ID },
       body: JSON.stringify({ categoryKey: 'ai_voice' }),
     });
-    setStatusNote('Test alert dispatched to configured n8n webhook.');
+    notify('Test alert sent!');
   }
+
+  const navItems: Array<{ id: Tab; label: string; icon: typeof Sparkles }> = [
+    { id: 'home', label: 'Home', icon: Sparkles },
+    { id: 'chat', label: 'Ask AI', icon: MessageSquare },
+    { id: 'vault', label: 'Family', icon: Users },
+    { id: 'scholars', label: 'Experts', icon: Phone },
+    { id: 'account', label: 'Account', icon: ShieldCheck },
+    ...(isSuperAdmin || allowedModes.includes('admin')
+      ? [{ id: 'admin' as Tab, label: 'Admin', icon: Settings }]
+      : []),
+  ];
 
   return (
     <div dir={lang === 'ur-IN' ? 'rtl' : 'ltr'} className="min-h-screen bg-obsidian text-ivory">
-      {/* Header */}
+      {/* Clean Header */}
       <header className="sticky top-0 z-20 border-b border-gold/20 bg-obsidian/95 backdrop-blur">
-        <div className="mx-auto flex max-w-6xl items-center justify-between px-4 py-3">
+        <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-2 px-4 py-3">
           <div className="flex items-center gap-3">
-            <div className="flex h-9 w-9 items-center justify-center rounded-full border border-gold/40 bg-slatecard font-semibold text-gold">
-              R
-            </div>
+            <img
+              src="/rks-logo.png"
+              alt="RKS Global AI"
+              className="h-10 w-10 rounded-xl border border-gold/20 bg-white object-contain p-1 shadow-sm"
+            />
             <div>
-              <div className="text-sm font-semibold tracking-wide text-ivory">RKS Astro</div>
-              <div className="text-[11px] text-muted">by RKS Global AI · Zero Ads</div>
+              <div className="text-sm font-bold tracking-tight text-ivory">RKS Astro</div>
+              <div className="text-[11px] font-medium text-muted">by RKS Global AI · Ad-Free</div>
             </div>
           </div>
 
-          <div className="flex items-center gap-2">
-            <Globe className="h-4 w-4 text-gold" />
-            <select
-              value={lang}
-              onChange={(e) => setLang(e.target.value)}
-              className="rounded-lg border border-gold/25 bg-slatecard px-2 py-1 text-xs text-ivory"
-            >
-              {LANGUAGES.map((l) => (
-                <option key={l.code} value={l.code}>{l.label}</option>
-              ))}
-            </select>
-            <span className="rounded-full border border-gold/30 bg-elevated px-2.5 py-1 text-[11px] uppercase text-gold">
-              {userTier}
-            </span>
+          <div className="flex flex-wrap items-center gap-2">
+            {/* Multi-View Mode Switcher (visible to Super Admin or multi-view approved users) */}
+            {userId && (isSuperAdmin || allowedModes.length > 1) && (
+              <div className="flex items-center gap-1.5 rounded-full border border-gold/30 bg-slatecard px-2.5 py-1">
+                <Eye className="h-3.5 w-3.5 text-gold" />
+                <select
+                  value={activeMode}
+                  onChange={(e) => switchMode(e.target.value as ViewMode)}
+                  className="bg-transparent text-xs text-gold outline-none"
+                >
+                  {(isSuperAdmin ? ALL_MODES : allowedModes).map((m) => (
+                    <option key={m} value={m} className="bg-slatecard text-ivory">
+                      {MODE_META[m].label}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            )}
+
+            <div className="flex items-center gap-1 rounded-full border border-gold/20 bg-slatecard px-2.5 py-1">
+              <Globe className="h-3.5 w-3.5 text-gold" />
+              <select
+                value={lang}
+                onChange={(e) => setLang(e.target.value)}
+                className="bg-transparent text-xs text-ivory outline-none"
+              >
+                {LANGUAGES.map((l) => (
+                  <option key={l.code} value={l.code} className="bg-slatecard text-ivory">
+                    {l.label}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            {userId && (
+              <span className="rounded-full bg-elevated px-2.5 py-1 text-[11px] text-gold">
+                {userName}
+              </span>
+            )}
           </div>
         </div>
       </header>
 
-      {/* Main Content */}
       <main className="mx-auto max-w-6xl px-4 py-6 pb-24">
-        {statusNote && (
-          <div className="mb-4 rounded-xl border border-gold/25 bg-slatecard px-4 py-2 text-xs text-gold">
-            {statusNote}
+        {toast && (
+          <div className="mb-4 flex items-center gap-2 rounded-xl border border-gold/30 bg-slatecard px-4 py-2.5 text-xs text-gold">
+            <CheckCircle2 className="h-4 w-4 shrink-0" />
+            <span>{toast}</span>
           </div>
         )}
 
-        {/* Auth & DPDP Onboarding Gate */}
-        {(!userId || !onboarded) && tab !== 'privacy' && tab !== 'admin' && (
-          <section className="mx-auto mb-8 max-w-xl rounded-2xl border border-gold/25 bg-slatecard p-6">
-            <h1 className="text-xl font-semibold text-ivory">Namaste — Calm Guidance, Zero Ads</h1>
-            <p className="mt-1 text-sm text-muted">
-              Deterministic Vedic charts (MIT astronomy-engine), AI voice &amp; clarity, and live 1:1 Master Scholars.
+        {/* Active View Banner for Super Admin */}
+        {isSuperAdmin && activeMode !== 'admin' && (
+          <div className="mb-4 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-gold/30 bg-elevated px-4 py-2 text-xs">
+            <span className="flex items-center gap-1.5 text-gold">
+              <Crown className="h-4 w-4" /> Viewing as <strong>{MODE_META[activeMode].label}</strong>
+            </span>
+            <button onClick={() => switchMode('admin')} className="rounded-lg bg-gold px-3 py-1 font-medium text-white">
+              Back to Super Admin
+            </button>
+          </div>
+        )}
+
+        {/* Friendly Sign-In & Welcome Card */}
+        {(!userId || !onboarded) && tab !== 'account' && tab !== 'admin' && (
+          <section className="mx-auto mb-8 max-w-xl rounded-3xl border border-gold/25 bg-slatecard p-6 sm:p-8 shadow-lg">
+            <h1 className="text-2xl font-semibold text-ivory">Namaste — Welcome to Calm Guidance</h1>
+            <p className="mt-2 text-sm text-muted">
+              Your daily Panchang, personal birth chart, 1-to-1 voice conversation in all languages, and private family profiles — completely ad-free.
             </p>
             {!userId ? (
-              <div className="mt-5 flex flex-col gap-3 sm:flex-row">
-                <button onClick={() => mockLogin('google')} className="min-h-[44px] flex-1 rounded-xl bg-gold px-4 py-2.5 text-sm font-medium text-obsidian">
-                  Continue with Google
-                </button>
-                <button onClick={() => mockLogin('apple')} className="min-h-[44px] flex-1 rounded-xl border border-ivory/30 bg-elevated px-4 py-2.5 text-sm font-medium text-ivory">
-                  Sign in with Apple
+              <div className="mt-6 space-y-3">
+                <div className="flex flex-col gap-3 sm:flex-row">
+                  <button
+                    onClick={() => signIn('google')}
+                    className="min-h-[46px] flex-1 rounded-2xl bg-gold px-4 py-3 text-sm font-semibold text-white hover:opacity-95"
+                  >
+                    Continue with Google
+                  </button>
+                  <button
+                    onClick={() => signIn('apple')}
+                    className="min-h-[46px] flex-1 rounded-2xl border border-ivory/25 bg-elevated px-4 py-3 text-sm font-medium text-ivory hover:bg-ivory/10"
+                  >
+                    Continue with Apple
+                  </button>
+                </div>
+                <button
+                  onClick={() => signIn('super_admin')}
+                  className="flex min-h-[42px] w-full items-center justify-center gap-2 rounded-2xl border border-gold/30 bg-obsidian px-4 text-xs text-gold hover:bg-gold/10"
+                >
+                  <Crown className="h-4 w-4" /> Sign in as Super Admin (View &amp; Manage All Modes)
                 </button>
               </div>
             ) : (
               <div className="mt-5 space-y-3 text-sm">
-                <label className="flex items-start gap-2.5">
+                <label className="flex cursor-pointer items-start gap-2.5 rounded-xl bg-obsidian p-3">
                   <input type="checkbox" checked={age18} onChange={(e) => setAge18(e.target.checked)} className="mt-1" />
-                  <span>I confirm I am 18 years or older (DPDP Act Sec 9).</span>
+                  <span>I am 18 years or older.</span>
                 </label>
-                <label className="flex items-start gap-2.5">
+                <label className="flex cursor-pointer items-start gap-2.5 rounded-xl bg-obsidian p-3">
                   <input type="checkbox" checked={consent} onChange={(e) => setConsent(e.target.checked)} className="mt-1" />
-                  <span>
-                    I consent to processing birth details and prompts via AI vendors solely for charts and clarity guidance.
-                    (No bank statements, ITR, or Demat docs are ever requested.)
-                  </span>
+                  <span>I agree to keep my birth details and chats private for personal guidance only.</span>
                 </label>
                 <button
                   disabled={!age18 || !consent}
                   onClick={completeOnboarding}
-                  className="min-h-[44px] w-full rounded-xl bg-gold px-4 py-2.5 font-medium text-obsidian disabled:opacity-40"
+                  className="min-h-[46px] w-full rounded-2xl bg-gold px-4 py-3 font-semibold text-white disabled:opacity-40"
                 >
-                  Enter RKS Astro
+                  Start My Journey
                 </button>
               </div>
             )}
           </section>
         )}
 
-        {/* Home / Value Ladder */}
+        {/* HOME */}
         {tab === 'home' && (
           <div className="space-y-6">
             {panchang && (
-              <div className="rounded-2xl border border-gold/20 bg-slatecard p-5">
-                <div className="flex items-center gap-2 text-xs uppercase tracking-wider text-gold">
-                  <Sparkles className="h-4 w-4" /> Today&apos;s Cached Panchang
+              <div className="rounded-3xl border border-gold/20 bg-slatecard p-6">
+                <div className="flex items-center gap-2 text-xs font-medium uppercase tracking-wider text-gold">
+                  <Sparkles className="h-4 w-4" /> Today&apos;s Panchang
                 </div>
-                <div className="mt-3 grid grid-cols-2 gap-4 sm:grid-cols-4">
-                  <div><div className="text-xs text-muted">Paksha / Tithi</div><div className="text-sm font-medium">{panchang.paksha} · {panchang.tithiNumber}</div></div>
-                  <div><div className="text-xs text-muted">Moon Nakshatra</div><div className="text-sm font-medium">{panchang.nakshatra}</div></div>
-                  <div><div className="text-xs text-muted">Moon Sign</div><div className="text-sm font-medium">{panchang.moonSign}</div></div>
-                  <div><div className="text-xs text-muted">Sun Sign</div><div className="text-sm font-medium">{panchang.sunSign}</div></div>
+                <div className="mt-4 grid grid-cols-2 gap-4 sm:grid-cols-4">
+                  <div className="rounded-xl bg-obsidian p-3"><div className="text-xs text-muted">Tithi</div><div className="mt-1 text-sm font-medium">{panchang.paksha} · {panchang.tithiNumber}</div></div>
+                  <div className="rounded-xl bg-obsidian p-3"><div className="text-xs text-muted">Nakshatra</div><div className="mt-1 text-sm font-medium">{panchang.nakshatra}</div></div>
+                  <div className="rounded-xl bg-obsidian p-3"><div className="text-xs text-muted">Moon Sign</div><div className="mt-1 text-sm font-medium">{panchang.moonSign}</div></div>
+                  <div className="rounded-xl bg-obsidian p-3"><div className="text-xs text-muted">Sun Sign</div><div className="mt-1 text-sm font-medium">{panchang.sunSign}</div></div>
                 </div>
               </div>
             )}
 
-            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-              {TIERS.map((t) => (
-                <div key={t.code} className="rounded-2xl border border-gold/20 bg-slatecard p-5">
-                  <div className="text-xs text-gold">{t.name}</div>
-                  <div className="mt-2 text-2xl font-semibold text-ivory">{currency === 'INR' ? t.inr : t.usd}</div>
-                  <p className="mt-2 text-xs text-muted">{t.desc}</p>
-                </div>
-              ))}
+            <div>
+              <div className="mb-3 flex items-center justify-between">
+                <h2 className="text-base font-semibold text-ivory">Simple, Transparent Plans</h2>
+                <span className="text-xs text-gold">{countryCode === 'IN' ? 'Showing India prices (₹)' : 'Showing International prices ($)'}</span>
+              </div>
+              <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+                {PLANS.map((p) => (
+                  <div key={p.code} className="flex flex-col justify-between rounded-2xl border border-gold/20 bg-slatecard p-5 transition hover:border-gold/50">
+                    <div>
+                      <div className="text-xs font-medium text-gold">{p.name}</div>
+                      <div className="mt-2 text-2xl font-semibold text-ivory">{currency === 'INR' ? p.inr : p.usd}</div>
+                      <p className="mt-2 text-xs leading-relaxed text-muted">{p.desc}</p>
+                    </div>
+                    <button
+                      onClick={() => setTab(p.code === 'session_1to1' ? 'scholars' : 'chat')}
+                      className="mt-4 min-h-[40px] w-full rounded-xl border border-gold/30 text-xs font-medium text-gold hover:bg-gold/10"
+                    >
+                      {p.code === 'session_1to1' ? 'Choose an Expert' : 'Get Started'}
+                    </button>
+                  </div>
+                ))}
+              </div>
             </div>
-            <p className="text-xs text-muted">
-              Showing pricing in <strong>{currency}</strong> ({countryCode === 'IN' ? 'India · ex-GST' : 'International'}). Stage 4 Private Circle ({currency === 'INR' ? '₹60,000/yr' : '$1,200/yr'}) is architected behind a Day-1 feature flag. All guidance is for spiritual reflection and clarity only — not medical, legal, or SEBI investment advice.
+            <p className="text-center text-xs text-muted">
+              For personal reflection and everyday clarity. We never show ads or ask for financial documents.
             </p>
           </div>
         )}
 
-        {/* AI Chat & Executive Clarity */}
+        {/* ASK AI */}
         {tab === 'chat' && (
           <div className="mx-auto max-w-3xl space-y-4">
-            <div className="rounded-xl border border-gold/25 bg-elevated px-4 py-2 text-xs text-muted">
-              AI Disclosure (NY Companion Policy, repeated every 3 hours): You are chatting with an AI Wellness &amp; Astrology Companion — not a human, doctor, or therapist.
-            </div>
-            <div className="flex flex-wrap gap-2">
+            <div className="flex flex-wrap items-center gap-2">
               {[
-                { slug: 'vedic-guru-aarav', label: 'Guru Aarav (Vedic)' },
-                { slug: 'career-guide-dev', label: 'Coach Dev (Career)' },
-                { slug: 'positive-saathi', label: 'RKS Saathi (Clarity)' },
-                { slug: 'vastu-meera', label: 'Meera (Vastu & Tarot)' },
+                { slug: 'vedic-guru-aarav', label: 'Guru Aarav · Life & Chart' },
+                { slug: 'career-guide-dev', label: 'Coach Dev · Career' },
+                { slug: 'positive-saathi', label: 'Saathi · Calm & Clarity' },
+                { slug: 'vastu-meera', label: 'Meera · Home & Balance' },
               ].map((a) => (
                 <button
                   key={a.slug}
                   onClick={() => setAgentSlug(a.slug)}
-                  className={`min-h-[40px] rounded-full px-3.5 text-xs ${
-                    agentSlug === a.slug ? 'bg-gold font-medium text-obsidian' : 'border border-gold/20 bg-slatecard text-ivory'
+                  className={`min-h-[40px] rounded-full px-4 text-xs transition ${
+                    agentSlug === a.slug ? 'bg-gold font-semibold text-white' : 'border border-gold/20 bg-slatecard text-ivory hover:border-gold/40'
                   }`}
                 >
                   {a.label}
                 </button>
               ))}
-              <span className="ms-auto self-center text-xs text-muted">Questions left: {remaining}</span>
+              <span className="ms-auto text-xs text-muted">{remaining} free Qs left</span>
             </div>
 
-            <div className="min-h-[300px] space-y-3 rounded-2xl border border-gold/20 bg-slatecard p-4">
+            <div className="min-h-[300px] space-y-3 rounded-3xl border border-gold/20 bg-slatecard p-5">
               {messages.length === 0 && (
-                <p className="text-sm text-muted">Ask a calm question about your chart, career focus, or everyday stress.</p>
+                <div className="py-12 text-center">
+                  <Sparkles className="mx-auto h-7 w-7 text-gold/70" />
+                  <p className="mt-2 text-sm text-ivory">How can I help you today?</p>
+                  <p className="mt-1 text-xs text-muted">Ask about your day, career decisions, family harmony, or stress relief.</p>
+                </div>
               )}
               {messages.map((m) => (
-                <div key={m.id} className={`rounded-xl p-3 text-sm ${m.sender === 'user' ? 'ms-auto max-w-[80%] bg-elevated text-ivory' : 'max-w-[90%] border border-gold/15 bg-obsidian text-ivory'}`}>
+                <div
+                  key={m.id}
+                  className={`rounded-2xl p-3.5 text-sm leading-relaxed ${
+                    m.sender === 'user' ? 'ms-auto max-w-[80%] bg-elevated text-ivory' : 'max-w-[90%] border border-gold/15 bg-obsidian text-ivory'
+                  }`}
+                >
                   <p>{m.text}</p>
                   {m.helplines && (
-                    <div className="mt-3 space-y-1 rounded-lg border border-amber-400/40 bg-amber-950/30 p-3 text-xs">
-                      <div className="flex items-center gap-1.5 font-semibold text-amber-300">
-                        <AlertTriangle className="h-4 w-4" /> Free, Confidential Support
+                    <div className="mt-3 space-y-1 rounded-xl border border-amber-400 bg-amber-50 p-3 text-xs text-amber-950">
+                      <div className="flex items-center gap-1.5 font-semibold text-amber-800">
+                        <AlertTriangle className="h-4 w-4" /> Free, Confidential Support Is Available
                       </div>
                       {m.helplines.map((h) => (
                         <div key={h.number}>{h.service} ({h.region}): <strong>{h.number}</strong> · {h.hours}</div>
@@ -507,8 +732,8 @@ export default function App() {
                     </div>
                   )}
                   {m.sender === 'assistant' && (
-                    <button onClick={() => flagMessage(m.id)} className="mt-2 inline-flex items-center gap-1 text-[11px] text-muted hover:text-gold">
-                      <Flag className="h-3 w-3" /> Report AI response
+                    <button onClick={() => flagReply(m.id)} className="mt-2 inline-flex items-center gap-1 text-[11px] text-muted hover:text-gold">
+                      <Flag className="h-3 w-3" /> Report reply
                     </button>
                   )}
                 </div>
@@ -520,72 +745,80 @@ export default function App() {
                 value={input}
                 onChange={(e) => setInput(e.target.value)}
                 onKeyDown={(e) => e.key === 'Enter' && sendChat()}
-                placeholder={userId ? 'Write your question...' : 'Sign in above first...'}
-                className="min-h-[44px] flex-1 rounded-xl border border-gold/25 bg-slatecard px-4 text-sm text-ivory outline-none"
+                placeholder={userId ? 'Type your question here...' : 'Please sign in on Home first...'}
+                className="min-h-[46px] flex-1 rounded-2xl border border-gold/25 bg-slatecard px-4 text-sm text-ivory outline-none"
               />
-              <button onClick={sendChat} disabled={!userId} className="min-h-[44px] rounded-xl bg-gold px-5 text-sm font-medium text-obsidian disabled:opacity-40">
+              <button onClick={sendChat} disabled={!userId} className="min-h-[46px] rounded-2xl bg-gold px-6 text-sm font-semibold text-white disabled:opacity-40">
                 Send
               </button>
             </div>
+            <p className="text-center text-[11px] text-muted">
+              You are chatting with an AI companion — not a human, doctor, or therapist.
+            </p>
           </div>
         )}
 
-        {/* Family Vault */}
+        {/* FAMILY CIRCLE */}
         {tab === 'vault' && (
-          <div className="mx-auto max-w-2xl space-y-4 rounded-2xl border border-gold/20 bg-slatecard p-6">
-            <h2 className="text-lg font-semibold text-gold">Family Vault ({vaultProfiles.length} / {vaultMax})</h2>
+          <div className="mx-auto max-w-2xl space-y-5 rounded-3xl border border-gold/20 bg-slatecard p-6">
+            <div>
+              <h2 className="text-lg font-semibold text-gold">My Family Circle ({vaultProfiles.length} / {vaultMax})</h2>
+              <p className="text-xs text-muted">Keep birth profiles for yourself and loved ones privately in one place.</p>
+            </div>
             <div className="grid gap-3 sm:grid-cols-2">
-              <input value={vName} onChange={(e) => setVName(e.target.value)} placeholder="Profile name" className="min-h-[42px] rounded-xl border border-gold/20 bg-obsidian px-3 text-sm" />
-              <select value={vRel} onChange={(e) => setVRel(e.target.value)} className="min-h-[42px] rounded-xl border border-gold/20 bg-obsidian px-3 text-sm">
-                <option value="self">Self</option>
-                <option value="spouse">Spouse</option>
+              <input value={vName} onChange={(e) => setVName(e.target.value)} placeholder="Name" className="min-h-[44px] rounded-xl border border-gold/20 bg-obsidian px-3 text-sm" />
+              <select value={vRel} onChange={(e) => setVRel(e.target.value)} className="min-h-[44px] rounded-xl border border-gold/20 bg-obsidian px-3 text-sm">
+                <option value="self">Myself</option>
+                <option value="spouse">Spouse / Partner</option>
                 <option value="parent">Parent</option>
                 <option value="child">Child</option>
-                <option value="heir">Heir</option>
-                <option value="business_partner">Business Partner</option>
+                <option value="sibling">Sibling</option>
+                <option value="friend">Friend</option>
               </select>
-              <input type="date" value={vDob} onChange={(e) => setVDob(e.target.value)} className="min-h-[42px] rounded-xl border border-gold/20 bg-obsidian px-3 text-sm" />
-              <input value={vPlace} onChange={(e) => setVPlace(e.target.value)} placeholder="Birth city" className="min-h-[42px] rounded-xl border border-gold/20 bg-obsidian px-3 text-sm" />
+              <input type="date" value={vDob} onChange={(e) => setVDob(e.target.value)} className="min-h-[44px] rounded-xl border border-gold/20 bg-obsidian px-3 text-sm" />
+              <input value={vPlace} onChange={(e) => setVPlace(e.target.value)} placeholder="Birth city" className="min-h-[44px] rounded-xl border border-gold/20 bg-obsidian px-3 text-sm" />
             </div>
-            <label className="flex items-start gap-2 text-xs text-muted">
-              <input type="checkbox" checked={vSec6} onChange={(e) => setVSec6(e.target.checked)} className="mt-0.5" />
-              <span>DPDP Sec 6: I have consent to store this non-self person&apos;s birth details privately.</span>
-            </label>
-            <label className="flex items-start gap-2 text-xs text-muted">
-              <input type="checkbox" checked={vSec9} onChange={(e) => setVSec9(e.target.checked)} className="mt-0.5" />
-              <span>DPDP Sec 9: If under 18, I confirm I am the parent or legal guardian.</span>
-            </label>
-            <button onClick={createVaultProfile} disabled={!userId} className="min-h-[44px] w-full rounded-xl bg-gold text-sm font-medium text-obsidian disabled:opacity-40">
-              Save Birth Profile
+            {vRel !== 'self' && (
+              <label className="flex items-start gap-2 text-xs text-muted">
+                <input type="checkbox" checked={vSec6} onChange={(e) => setVSec6(e.target.checked)} className="mt-0.5" />
+                <span>I have permission to save this person&apos;s birth details privately.</span>
+              </label>
+            )}
+            {vRel === 'child' && (
+              <label className="flex items-start gap-2 text-xs text-muted">
+                <input type="checkbox" checked={vSec9} onChange={(e) => setVSec9(e.target.checked)} className="mt-0.5" />
+                <span>I confirm I am the parent or legal guardian.</span>
+              </label>
+            )}
+            <button onClick={saveFamilyMember} disabled={!userId} className="min-h-[46px] w-full rounded-2xl bg-gold text-sm font-semibold text-white disabled:opacity-40">
+              Save Profile
             </button>
-            <div className="space-y-2 pt-2">
+            <div className="space-y-2">
               {vaultProfiles.map((p) => (
-                <div key={p.id} className="rounded-xl border border-gold/15 bg-obsidian p-3 text-xs">
-                  <div className="font-medium text-ivory">{p.profileName} · <span className="text-gold">{p.relationTag}</span> {p.isMinor && '(Minor)'}</div>
-                  {p.chart && <div className="text-muted">Asc: {p.chart.ascendantSign} · Moon: {p.chart.moonSign} ({p.chart.moonNakshatra})</div>}
+                <div key={p.id} className="rounded-xl border border-gold/15 bg-obsidian p-3.5 text-xs">
+                  <div className="font-medium text-ivory">{p.profileName} · <span className="text-gold">{p.relationTag}</span></div>
+                  {p.chart && <div className="mt-0.5 text-muted">Ascendant: {p.chart.ascendantSign} · Moon: {p.chart.moonSign} ({p.chart.moonNakshatra})</div>}
                 </div>
               ))}
             </div>
           </div>
         )}
 
-        {/* Master Scholars (S3) */}
+        {/* 1-TO-1 EXPERTS */}
         {tab === 'scholars' && (
           <div className="mx-auto max-w-3xl space-y-4">
-            <h2 className="text-lg font-semibold text-gold">1:1 Master Scholars (Live Voice Conversation)</h2>
-            <p className="text-sm text-muted">
-              Private, real-time 1-to-1 voice conversation in your preferred language.
-            </p>
+            <h2 className="text-lg font-semibold text-gold">1-to-1 Voice Conversation with Experts</h2>
+            <p className="text-sm text-muted">Book a private, live 1-to-1 voice conversation in your preferred language.</p>
             <div className="grid gap-4 sm:grid-cols-2">
               {scholars.map((s) => (
                 <div key={s.id} className="rounded-2xl border border-gold/20 bg-slatecard p-5">
                   <div className="font-medium text-ivory">{s.displayName}</div>
                   <div className="mt-1 text-xs text-muted">
-                    {s.disciplines.join(' / ')} · {currency === 'INR' ? `₹${s.sessionFeeInr.toLocaleString('en-IN')}` : `$${s.sessionFeeUsd}`} · ★ {s.avgRating}
+                    {s.disciplines.join(' · ')} · {currency === 'INR' ? `₹${s.sessionFeeInr.toLocaleString('en-IN')}` : `$${s.sessionFeeUsd}`} · ★ {s.avgRating}
                   </div>
                   <p className="mt-2 text-xs text-muted">{s.bio}</p>
-                  <button onClick={() => bookScholarSession(s.id)} className="mt-4 min-h-[40px] w-full rounded-xl border border-gold/40 text-xs text-gold hover:bg-gold/10">
-                    Book Private 1:1 Session
+                  <button onClick={() => bookSession(s.id)} className="mt-4 min-h-[42px] w-full rounded-xl bg-gold/15 text-xs font-medium text-gold border border-gold/40 hover:bg-gold/25">
+                    Book 1-to-1 Voice Session
                   </button>
                 </div>
               ))}
@@ -593,54 +826,181 @@ export default function App() {
           </div>
         )}
 
-        {/* Privacy & Delete Account */}
-        {tab === 'privacy' && (
-          <div className="mx-auto max-w-2xl space-y-5 rounded-2xl border border-gold/20 bg-slatecard p-6">
-            <h2 className="flex items-center gap-2 text-lg font-semibold text-gold">
-              <ShieldCheck className="h-5 w-5" /> Privacy, DPDP Rights &amp; Delete Account
-            </h2>
-            <p className="text-sm text-muted">
-              Compliant with India DPDP Act 2023 &amp; Rules 2025 (G.S.R. 843(E) / 846(E)). Grievance Officer: <code>director@rksglobal.co.in</code> (SLA ≤ 90 days, target 7–15 days).
-            </p>
-            <div className="space-y-2 rounded-xl border border-gold/15 bg-obsidian p-4">
-              <div className="text-xs font-medium text-gold">Submit DPDP Rights Request</div>
-              <select value={dpdpType} onChange={(e) => setDpdpType(e.target.value)} className="min-h-[40px] w-full rounded-lg border border-gold/20 bg-slatecard px-3 text-xs">
-                <option value="access">Access My Data</option>
-                <option value="correction">Correction</option>
-                <option value="erasure">Erasure</option>
-                <option value="nomination">Nomination (Sec 14)</option>
-                <option value="grievance">Grievance</option>
-              </select>
-              <input value={dpdpDetails} onChange={(e) => setDpdpDetails(e.target.value)} placeholder="Optional details..." className="min-h-[40px] w-full rounded-lg border border-gold/20 bg-slatecard px-3 text-xs" />
-              <button onClick={submitDpdpRequest} className="min-h-[40px] rounded-lg bg-gold px-4 text-xs font-medium text-obsidian">Submit Request</button>
-            </div>
-            <div className="space-y-2">
-              {!userId && (
-                <input value={deleteEmail} onChange={(e) => setDeleteEmail(e.target.value)} placeholder="Account email for public deletion request" className="min-h-[42px] w-full rounded-xl border border-red-500/30 bg-obsidian px-3 text-xs" />
-              )}
-              <button onClick={requestAccountDeletion} className="inline-flex min-h-[44px] items-center gap-2 rounded-xl border border-red-500/40 bg-red-950/30 px-4 text-sm text-red-200">
-                <Trash2 className="h-4 w-4" /> Request Permanent Account Deletion
+        {/* ACCOUNT, EXTRA VIEWS & PRIVACY */}
+        {tab === 'account' && (
+          <div className="mx-auto max-w-2xl space-y-5">
+            {/* Multi-View Access Request Card */}
+            <div className="rounded-3xl border border-gold/20 bg-slatecard p-6 space-y-3">
+              <div className="flex items-center gap-2 text-base font-semibold text-gold">
+                <HeartHandshake className="h-5 w-5" /> Request Multiple Views
+              </div>
+              <p className="text-xs text-muted">
+                Want to use more than one view (e.g. Expert View + Concierge View)? Send a request — Super Admin will review and approve it.
+              </p>
+              <div className="flex flex-wrap gap-2 text-xs">
+                {allowedModes.map((m) => (
+                  <span key={m} className="rounded-full bg-gold/15 px-3 py-1 text-gold">✓ {MODE_META[m].label}</span>
+                ))}
+              </div>
+              <div className="grid gap-2 sm:grid-cols-2">
+                <select value={reqMode} onChange={(e) => setReqMode(e.target.value as ViewMode)} className="min-h-[42px] rounded-xl border border-gold/20 bg-obsidian px-3 text-xs">
+                  {ALL_MODES.filter((m) => m !== 'admin').map((m) => (
+                    <option key={m} value={m}>{MODE_META[m].label}</option>
+                  ))}
+                </select>
+                <input value={reqReason} onChange={(e) => setReqReason(e.target.value)} placeholder="Short reason (optional)" className="min-h-[42px] rounded-xl border border-gold/20 bg-obsidian px-3 text-xs" />
+              </div>
+              <button onClick={submitExtraViewRequest} disabled={!userId} className="min-h-[42px] rounded-xl bg-gold px-5 text-xs font-semibold text-white disabled:opacity-40">
+                Request Approval
               </button>
+            </div>
+
+            {/* Privacy & Support */}
+            <div className="rounded-3xl border border-gold/20 bg-slatecard p-6 space-y-4">
+              <h2 className="flex items-center gap-2 text-base font-semibold text-gold">
+                <ShieldCheck className="h-5 w-5" /> Privacy &amp; Support
+              </h2>
+              <select value={helpType} onChange={(e) => setHelpType(e.target.value)} className="min-h-[42px] w-full rounded-xl border border-gold/20 bg-obsidian px-3 text-xs">
+                <option value="access">Download my data</option>
+                <option value="correction">Correct my details</option>
+                <option value="erasure">Delete specific data</option>
+                <option value="grievance">Contact support / feedback</option>
+              </select>
+              <input value={helpNote} onChange={(e) => setHelpNote(e.target.value)} placeholder="How can we help?" className="min-h-[42px] w-full rounded-xl border border-gold/20 bg-obsidian px-3 text-xs" />
+              <button onClick={submitHelpRequest} disabled={!userId} className="min-h-[40px] rounded-xl bg-elevated px-4 text-xs text-ivory disabled:opacity-40">
+                Send Request
+              </button>
+
+              <div className="border-t border-gold/15 pt-4 space-y-2">
+                {!userId && (
+                  <input value={deleteEmail} onChange={(e) => setDeleteEmail(e.target.value)} placeholder="Enter your email to delete account" className="min-h-[42px] w-full rounded-xl border border-red-500/30 bg-obsidian px-3 text-xs" />
+                )}
+                <button onClick={deleteAccount} className="inline-flex min-h-[42px] items-center gap-2 rounded-xl border border-red-300 bg-red-50 px-4 text-xs font-medium text-red-700 hover:bg-red-100">
+                  <Trash2 className="h-4 w-4" /> Delete My Account
+                </button>
+              </div>
             </div>
           </div>
         )}
 
-        {/* Admin Command Center */}
+        {/* SUPER ADMIN CONTROL CENTER */}
         {tab === 'admin' && (
-          <div className="space-y-4">
-            <div className="flex items-center justify-between">
-              <h2 className="text-lg font-semibold text-gold">Admin Command Center &amp; Budget Watchdog</h2>
+          <div className="space-y-6">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h2 className="flex items-center gap-2 text-lg font-semibold text-gold">
+                  <Crown className="h-5 w-5" /> Super Admin Control Center
+                </h2>
+                <p className="text-xs text-muted">Switch any mode, approve multi-view requests, and allow or block users.</p>
+              </div>
               <div className="flex gap-2">
-                <button onClick={loadAdmin} className="min-h-[40px] rounded-xl bg-gold px-4 text-xs font-medium text-obsidian">Refresh Live</button>
-                <button onClick={testAlert} className="min-h-[40px] rounded-xl border border-gold/30 px-4 text-xs text-gold">Send Test Alert</button>
+                <button onClick={() => loadAdminPanel()} className="min-h-[40px] rounded-xl bg-gold px-4 text-xs font-semibold text-white">Refresh</button>
+                <button onClick={testAlert} className="min-h-[40px] rounded-xl border border-gold/30 px-4 text-xs text-gold">Test Alert</button>
               </div>
             </div>
+
+            {/* 1. Quick Mode Preview Bar */}
+            <div className="rounded-2xl border border-gold/20 bg-slatecard p-5">
+              <div className="mb-3 text-xs font-semibold uppercase tracking-wider text-gold">Switch &amp; Preview Any Mode</div>
+              <div className="grid gap-2 sm:grid-cols-5">
+                {ALL_MODES.map((m) => (
+                  <button
+                    key={m}
+                    onClick={() => switchMode(m)}
+                    className={`rounded-xl border p-3 text-start text-xs transition ${
+                      activeMode === m ? 'border-gold bg-gold/20 text-gold' : 'border-gold/15 bg-obsidian text-ivory hover:border-gold/40'
+                    }`}
+                  >
+                    <div className="font-semibold">{MODE_META[m].label}</div>
+                    <div className="mt-0.5 text-[10px] text-muted">{MODE_META[m].desc}</div>
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            {/* 2. Multi-View Approval Requests */}
+            <div className="rounded-2xl border border-gold/20 bg-slatecard p-5">
+              <div className="mb-3 flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-gold">
+                <Lock className="h-4 w-4" /> Multi-View Access Requests ({accessRequests.filter((r) => r.status === 'pending').length} pending)
+              </div>
+              {accessRequests.length === 0 ? (
+                <p className="text-xs text-muted">No pending requests right now.</p>
+              ) : (
+                <div className="space-y-2">
+                  {accessRequests.map((r) => (
+                    <div key={r.id} className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-gold/15 bg-obsidian p-3 text-xs">
+                      <div>
+                        <div className="font-medium text-ivory">{r.userName} ({r.userEmail})</div>
+                        <div className="text-muted">Requested: <strong>{r.requestedModes.join(', ')}</strong> {r.reason ? `· "${r.reason}"` : ''}</div>
+                      </div>
+                      <div className="flex gap-2">
+                        {r.status === 'pending' ? (
+                          <>
+                            <button onClick={() => reviewAccessRequest(r.id, 'approved')} className="rounded-lg bg-emerald-600 px-3 py-1.5 font-medium text-white">Approve</button>
+                            <button onClick={() => reviewAccessRequest(r.id, 'rejected')} className="rounded-lg bg-red-700 px-3 py-1.5 font-medium text-white">Reject</button>
+                          </>
+                        ) : (
+                          <span className="rounded-full bg-elevated px-3 py-1 uppercase text-gold">{r.status}</span>
+                        )}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+
+            {/* 3. Users — Allow / Block & Assign Modes */}
+            <div className="rounded-2xl border border-gold/20 bg-slatecard p-5">
+              <div className="mb-3 text-xs font-semibold uppercase tracking-wider text-gold">Manage Users — Allow / Block &amp; Views ({adminUsers.length})</div>
+              <div className="space-y-3">
+                {adminUsers.map((u) => (
+                  <div key={u.id} className="rounded-xl border border-gold/15 bg-obsidian p-4 text-xs">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <div>
+                        <div className="font-medium text-ivory">{u.fullName} <span className="text-muted">({u.email})</span></div>
+                        <div className="mt-0.5 text-[11px] text-muted">Role: {u.role} · Plan: {u.tierCode} · Status: {u.isBlocked ? 'BLOCKED' : 'ACTIVE'}</div>
+                      </div>
+                      {u.role !== 'super_admin' && (
+                        <button
+                          onClick={() => setUserBlocked(u.id, !u.isBlocked)}
+                          className={`inline-flex items-center gap-1 rounded-xl px-3.5 py-1.5 font-medium ${
+                            u.isBlocked ? 'bg-emerald-600 text-white' : 'bg-red-700/80 text-white'
+                          }`}
+                        >
+                          {u.isBlocked ? <><CheckCircle2 className="h-3.5 w-3.5" /> Allow User</> : <><Ban className="h-3.5 w-3.5" /> Block User</>}
+                        </button>
+                      )}
+                    </div>
+                    <div className="mt-3 flex flex-wrap gap-1.5">
+                      {ALL_MODES.map((m) => {
+                        const on = u.allowedModes.includes(m);
+                        return (
+                          <button
+                            key={m}
+                            disabled={u.role === 'super_admin'}
+                            onClick={() => toggleUserMode(u, m)}
+                            className={`rounded-full border px-2.5 py-1 text-[11px] ${
+                              on ? 'border-gold bg-gold/20 text-gold' : 'border-gold/15 bg-slatecard text-muted'
+                            }`}
+                          >
+                            {on ? '✓ ' : '+ '}
+                            {MODE_META[m].label}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+
+            {/* 4. Business Digest & Spending Caps */}
             {adminData?.digest && (
               <div className="grid gap-3 sm:grid-cols-4">
-                <div className="rounded-xl border border-gold/20 bg-slatecard p-4"><div className="text-xs text-muted">Captured Rev</div><div className="text-lg font-semibold">₹{adminData.digest.capturedRevenueInr}</div></div>
-                <div className="rounded-xl border border-gold/20 bg-slatecard p-4"><div className="text-xs text-muted">Tracked Spend</div><div className="text-lg font-semibold">₹{adminData.digest.trackedSpendInr}</div></div>
-                <div className="rounded-xl border border-gold/20 bg-slatecard p-4"><div className="text-xs text-muted">EBITDA %</div><div className="text-lg font-semibold text-gold">{adminData.digest.ebitdaPct}%</div></div>
-                <div className="rounded-xl border border-gold/20 bg-slatecard p-4"><div className="text-xs text-muted">Est. PAT %</div><div className="text-lg font-semibold text-gold">{adminData.digest.estPatPct}%</div></div>
+                <div className="rounded-xl border border-gold/20 bg-slatecard p-4"><div className="text-xs text-muted">Revenue</div><div className="text-lg font-semibold">₹{adminData.digest.capturedRevenueInr}</div></div>
+                <div className="rounded-xl border border-gold/20 bg-slatecard p-4"><div className="text-xs text-muted">Spending</div><div className="text-lg font-semibold">₹{adminData.digest.trackedSpendInr}</div></div>
+                <div className="rounded-xl border border-gold/20 bg-slatecard p-4"><div className="text-xs text-muted">Operating Margin</div><div className="text-lg font-semibold text-gold">{adminData.digest.ebitdaPct}%</div></div>
+                <div className="rounded-xl border border-gold/20 bg-slatecard p-4"><div className="text-xs text-muted">Net Profit %</div><div className="text-lg font-semibold text-gold">{adminData.digest.estPatPct}%</div></div>
               </div>
             )}
             {adminData?.featureFlags && (
@@ -649,9 +1009,9 @@ export default function App() {
                   <button
                     key={k}
                     onClick={() => toggleFlag(k, !v)}
-                    className={`rounded-full px-3 py-1.5 text-xs border ${v ? 'border-gold bg-gold/20 text-gold' : 'border-gold/20 bg-slatecard text-muted'}`}
+                    className={`rounded-full border px-3 py-1.5 text-xs ${v ? 'border-gold bg-gold/20 text-gold' : 'border-gold/20 bg-slatecard text-muted'}`}
                   >
-                    {k}: {v ? 'ON' : 'OFF'}
+                    {k.replace(/_/g, ' ')}: {v ? 'ON' : 'OFF'}
                   </button>
                 ))}
               </div>
@@ -663,7 +1023,7 @@ export default function App() {
                   <div key={g.categoryKey} className="rounded-xl border border-gold/20 bg-slatecard p-4 text-xs">
                     <div className="flex justify-between font-medium text-ivory">
                       <span>{g.displayName}</span>
-                      <span className="text-gold">{g.lastAlertLevel.toUpperCase()} ({pct}%)</span>
+                      <span className="text-gold">{pct}%</span>
                     </div>
                     <div className="mt-2 h-2 w-full overflow-hidden rounded-full bg-obsidian">
                       <div className="h-full bg-gold" style={{ width: `${pct}%` }} />
@@ -680,21 +1040,14 @@ export default function App() {
       {/* Bottom Safe-Area Navigation */}
       <nav className="fixed bottom-0 left-0 right-0 border-t border-gold/20 bg-obsidian/95 backdrop-blur">
         <div className="mx-auto flex max-w-6xl justify-around px-2 py-2 text-[11px]">
-          {[
-            { id: 'home', label: 'Home', icon: Sparkles },
-            { id: 'chat', label: 'AI & Clarity', icon: MessageSquare },
-            { id: 'vault', label: 'Vault', icon: Users },
-            { id: 'scholars', label: '1:1 Experts', icon: Phone },
-            { id: 'privacy', label: 'DPDP', icon: ShieldCheck },
-            { id: 'admin', label: 'Admin', icon: Settings },
-          ].map((item) => {
+          {navItems.map((item) => {
             const Icon = item.icon;
             return (
               <button
                 key={item.id}
                 onClick={() => {
-                  setTab(item.id as Tab);
-                  if (item.id === 'admin') loadAdmin();
+                  setTab(item.id);
+                  if (item.id === 'admin') loadAdminPanel();
                   if (item.id === 'vault' && userId) loadVault();
                 }}
                 className={`flex min-h-[44px] flex-col items-center justify-center gap-0.5 px-2 ${

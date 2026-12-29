@@ -23,7 +23,7 @@ import {
   getDailyPanchang,
 } from '@rks/astrology';
 import { ENV } from './config.js';
-import { AppStore, type UserRecord } from './store.js';
+import { ALL_VIEW_MODES, AppStore, type UserRecord, type ViewMode } from './store.js';
 import { checkDbHealth } from './db/pool.js';
 import { BudgetGuardService } from './services/budgetGuard.js';
 import { HybridVoiceRouter } from './services/voiceRouter.js';
@@ -58,6 +58,20 @@ export function buildServer(existingStore?: AppStore) {
     const u = getAuthUser(req);
     if (!u) {
       reply.code(401).send({ error: 'Authentication required' });
+      return null;
+    }
+    if (u.isBlocked && u.role !== 'super_admin') {
+      reply.code(403).send({ error: 'Your account is currently paused by the administrator. Please contact support.' });
+      return null;
+    }
+    return u;
+  }
+
+  function requireSuperAdmin(req: FastifyRequest, reply: FastifyReply): UserRecord | null {
+    const u = requireUser(req, reply);
+    if (!u) return null;
+    if (u.role !== 'super_admin') {
+      reply.code(403).send({ error: 'Super Admin access required' });
       return null;
     }
     return u;
@@ -129,10 +143,17 @@ export function buildServer(existingStore?: AppStore) {
         monthlyChatUsed: 0,
         monthlyVoiceSecUsed: 0,
         marketingOptIn: false,
+        isBlocked: false,
+        allowedModes: ['member'],
+        activeMode: 'member',
         createdAt: new Date().toISOString(),
       };
       store.users.set(user.id, user);
       if (!alreadyClaimed) store.deviceClaims.set(data.deviceIdHash, user.id);
+    }
+
+    if (user.isBlocked && user.role !== 'super_admin') {
+      return reply.code(403).send({ error: 'Your account is currently paused by the administrator. Please contact support.' });
     }
 
     return {
@@ -140,6 +161,169 @@ export function buildServer(existingStore?: AppStore) {
       user,
       tier: store.tiers.get(user.tierCode),
     };
+  });
+
+  // Multi-View Mode Switching & Access Requests (Super Admin approval required for multiple views)
+  const ViewModeSchema = z.enum(['member', 'scholar', 'concierge', 'ops', 'admin']);
+
+  app.get('/api/access/my', async (req, reply) => {
+    const user = requireUser(req, reply);
+    if (!user) return;
+    const myRequests = store.accessRequests.filter((r) => r.userId === user.id);
+    return {
+      activeMode: user.activeMode,
+      allowedModes: user.role === 'super_admin' ? ALL_VIEW_MODES : user.allowedModes,
+      isSuperAdmin: user.role === 'super_admin',
+      requests: myRequests,
+    };
+  });
+
+  app.post('/api/access/switch-mode', async (req, reply) => {
+    const user = requireUser(req, reply);
+    if (!user) return;
+    const parsed = z.object({ mode: ViewModeSchema }).safeParse(req.body);
+    if (!parsed.success) return reply.code(400).send({ error: parsed.error.flatten() });
+    const targetMode = parsed.data.mode as ViewMode;
+    const permitted = user.role === 'super_admin' || user.allowedModes.includes(targetMode);
+    if (!permitted) {
+      return reply.code(403).send({
+        error: `You need Super Admin approval to switch into ${targetMode} view.`,
+      });
+    }
+    user.activeMode = targetMode;
+    return { ok: true, activeMode: user.activeMode, allowedModes: user.role === 'super_admin' ? ALL_VIEW_MODES : user.allowedModes };
+  });
+
+  app.post('/api/access/request', async (req, reply) => {
+    const user = requireUser(req, reply);
+    if (!user) return;
+    const parsed = z.object({
+      requestedModes: z.array(ViewModeSchema).min(1),
+      reason: z.string().max(400).optional(),
+    }).safeParse(req.body);
+    if (!parsed.success) return reply.code(400).send({ error: parsed.error.flatten() });
+
+    const newModes = Array.from(new Set(parsed.data.requestedModes)).filter(
+      (m) => !user.allowedModes.includes(m)
+    ) as ViewMode[];
+    if (newModes.length === 0) {
+      return reply.code(400).send({ error: 'You already have access to those views.' });
+    }
+
+    const request = {
+      id: randomUUID(),
+      userId: user.id,
+      userEmail: user.email,
+      userName: user.fullName,
+      requestedModes: newModes,
+      reason: parsed.data.reason,
+      status: 'pending' as const,
+      createdAt: new Date().toISOString(),
+    };
+    store.accessRequests.unshift(request);
+    return reply.code(201).send(request);
+  });
+
+  // Super Admin User Allow / Block & Multi-View Approval Controls
+  app.get('/api/admin/users', async (req, reply) => {
+    const admin = requireSuperAdmin(req, reply);
+    if (!admin) return;
+    return {
+      users: Array.from(store.users.values()).map((u) => ({
+        id: u.id,
+        fullName: u.fullName,
+        email: u.email,
+        role: u.role,
+        tierCode: u.tierCode,
+        isBlocked: u.isBlocked,
+        activeMode: u.activeMode,
+        allowedModes: u.role === 'super_admin' ? ALL_VIEW_MODES : u.allowedModes,
+        createdAt: u.createdAt,
+      })),
+    };
+  });
+
+  app.patch('/api/admin/users/:id/status', async (req, reply) => {
+    const admin = requireSuperAdmin(req, reply);
+    if (!admin) return;
+    const id = (req.params as { id: string }).id;
+    const parsed = z.object({ isBlocked: z.boolean() }).safeParse(req.body);
+    if (!parsed.success) return reply.code(400).send({ error: parsed.error.flatten() });
+    const target = store.users.get(id);
+    if (!target) return reply.code(404).send({ error: 'User not found' });
+    if (target.role === 'super_admin') return reply.code(400).send({ error: 'Cannot block Super Admin' });
+    target.isBlocked = parsed.data.isBlocked;
+    store.auditLogs.push({
+      id: randomUUID(),
+      adminId: admin.id,
+      action: parsed.data.isBlocked ? 'block_user' : 'allow_user',
+      targetType: 'users',
+      targetId: target.id,
+      createdAt: new Date().toISOString(),
+    });
+    return { ok: true, id: target.id, isBlocked: target.isBlocked };
+  });
+
+  app.patch('/api/admin/users/:id/modes', async (req, reply) => {
+    const admin = requireSuperAdmin(req, reply);
+    if (!admin) return;
+    const id = (req.params as { id: string }).id;
+    const parsed = z.object({
+      allowedModes: z.array(ViewModeSchema).min(1),
+      activeMode: ViewModeSchema.optional(),
+    }).safeParse(req.body);
+    if (!parsed.success) return reply.code(400).send({ error: parsed.error.flatten() });
+    const target = store.users.get(id);
+    if (!target) return reply.code(404).send({ error: 'User not found' });
+    target.allowedModes = Array.from(new Set(parsed.data.allowedModes)) as ViewMode[];
+    if (parsed.data.activeMode && target.allowedModes.includes(parsed.data.activeMode)) {
+      target.activeMode = parsed.data.activeMode;
+    } else if (!target.allowedModes.includes(target.activeMode)) {
+      target.activeMode = target.allowedModes[0];
+    }
+    store.auditLogs.push({
+      id: randomUUID(),
+      adminId: admin.id,
+      action: 'update_user_modes',
+      targetType: 'users',
+      targetId: target.id,
+      createdAt: new Date().toISOString(),
+    });
+    return { ok: true, id: target.id, allowedModes: target.allowedModes, activeMode: target.activeMode };
+  });
+
+  app.get('/api/admin/access-requests', async (req, reply) => {
+    const admin = requireSuperAdmin(req, reply);
+    if (!admin) return;
+    return { requests: store.accessRequests };
+  });
+
+  app.post('/api/admin/access-requests/:id/review', async (req, reply) => {
+    const admin = requireSuperAdmin(req, reply);
+    if (!admin) return;
+    const id = (req.params as { id: string }).id;
+    const parsed = z.object({ decision: z.enum(['approved', 'rejected']) }).safeParse(req.body);
+    if (!parsed.success) return reply.code(400).send({ error: parsed.error.flatten() });
+    const reqItem = store.accessRequests.find((r) => r.id === id);
+    if (!reqItem) return reply.code(404).send({ error: 'Request not found' });
+    reqItem.status = parsed.data.decision;
+    reqItem.reviewedAt = new Date().toISOString();
+
+    if (parsed.data.decision === 'approved') {
+      const target = store.users.get(reqItem.userId);
+      if (target) {
+        target.allowedModes = Array.from(new Set([...target.allowedModes, ...reqItem.requestedModes]));
+      }
+    }
+    store.auditLogs.push({
+      id: randomUUID(),
+      adminId: admin.id,
+      action: `access_request_${parsed.data.decision}`,
+      targetType: 'access_requests',
+      targetId: id,
+      createdAt: new Date().toISOString(),
+    });
+    return { ok: true, request: reqItem };
   });
 
   app.post('/api/auth/onboarding', async (req, reply) => {

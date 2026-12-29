@@ -4,6 +4,21 @@ import type { VedicChart } from '@rks/astrology';
 import { ENV } from './config.js';
 
 export type Role = 'user' | 'scholar' | 'rm_lead' | 'scholar_ops' | 'finance' | 'legal_dpo' | 'super_admin';
+export type ViewMode = 'member' | 'scholar' | 'concierge' | 'ops' | 'admin';
+
+export const ALL_VIEW_MODES: ViewMode[] = ['member', 'scholar', 'concierge', 'ops', 'admin'];
+
+export interface AccessRequestRecord {
+  id: string;
+  userId: string;
+  userEmail: string;
+  userName: string;
+  requestedModes: ViewMode[];
+  reason?: string;
+  status: 'pending' | 'approved' | 'rejected';
+  createdAt: string;
+  reviewedAt?: string;
+}
 
 export interface TierEntitlement {
   tierCode: TierCode;
@@ -37,6 +52,9 @@ export interface UserRecord {
   age18ConfirmedAt?: string;
   consentAcceptedAt?: string;
   marketingOptIn: boolean;
+  isBlocked: boolean;
+  allowedModes: ViewMode[];
+  activeMode: ViewMode;
   deletionRequestedAt?: string;
   createdAt: string;
 }
@@ -152,6 +170,7 @@ export class AppStore {
   budgetAlertLogs: BudgetAlertLog[] = [];
   dpdpConsentLogs: Array<{ id: string; userId: string; purposeCode: string; action: 'granted' | 'withdrawn'; createdAt: string }> = [];
   dpdpRightsRequests: Array<{ id: string; userId: string; requestType: string; details?: string; slaDueAt: string; status: string; createdAt: string }> = [];
+  accessRequests: AccessRequestRecord[] = [];
   auditLogs: Array<{ id: string; adminId: string; action: string; targetType: string; targetId?: string; createdAt: string }> = [];
   featureFlags = {
     enable_stage4_retainer: ENV.enableStage4Retainer,
@@ -228,13 +247,16 @@ export class AppStore {
         tierCode: 'private_circle',
         countryCode: 'IN',
         currency: 'INR',
-        preferredLanguage: 'en-US',
+        preferredLanguage: 'en-IN',
         lifetimeChatUsed: 0,
         monthlyChatUsed: 0,
         monthlyVoiceSecUsed: 0,
         age18ConfirmedAt: new Date().toISOString(),
         consentAcceptedAt: new Date().toISOString(),
         marketingOptIn: false,
+        isBlocked: false,
+        allowedModes: [...ALL_VIEW_MODES],
+        activeMode: 'admin',
         createdAt: new Date().toISOString(),
       });
     }

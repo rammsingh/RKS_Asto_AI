@@ -3,13 +3,13 @@
 @tailwind utilities;
 
 :root {
-  color-scheme: dark;
+  color-scheme: light;
 }
 
 body {
-  background-color: #0b0f17;
-  color: #f5f1e8;
-  font-family: Inter, 'Noto Sans Devanagari', system-ui, -apple-system, sans-serif;
+  background-color: #f5f8fc;
+  color: #0f172a;
+  font-family: 'Plus Jakarta Sans', Inter, 'Noto Sans Devanagari', system-ui, -apple-system, sans-serif;
   padding-top: env(safe-area-inset-top);
   padding-bottom: env(safe-area-inset-bottom);
   padding-left: env(safe-area-inset-left);

@@ -151,4 +151,91 @@ describe('RKS Astro v3.0 API integration', () => {
     expect(r100.level).toBe('cap_100');
     expect(r100.actionApplied).toBe('route_sarvam_only');
   });
+
+  it('supports Super Admin multi-mode switching, access approvals, and blocking/allowing users', async () => {
+    const { app } = buildServer();
+    const adminId = '00000000-0000-4000-8000-000000000001';
+
+    // 1. Member signs in -> only has 'member' mode
+    const { user } = (await app.inject({
+      method: 'POST',
+      url: '/api/auth/oauth',
+      payload: { provider: 'google', idToken: 'mv1234', deviceIdHash: 'mv_dev_001' },
+    })).json();
+    expect(user.allowedModes).toEqual(['member']);
+
+    // 2. Member cannot switch to scholar mode before approval
+    const denied = await app.inject({
+      method: 'POST',
+      url: '/api/access/switch-mode',
+      headers: { 'x-user-id': user.id },
+      payload: { mode: 'scholar' },
+    });
+    expect(denied.statusCode).toBe(403);
+
+    // 3. Member requests scholar view -> Super Admin approves
+    const reqRes = (await app.inject({
+      method: 'POST',
+      url: '/api/access/request',
+      headers: { 'x-user-id': user.id },
+      payload: { requestedModes: ['scholar'], reason: 'I am a Vedic expert' },
+    })).json();
+    expect(reqRes.status).toBe('pending');
+
+    const approve = await app.inject({
+      method: 'POST',
+      url: `/api/admin/access-requests/${reqRes.id}/review`,
+      headers: { 'x-user-id': adminId },
+      payload: { decision: 'approved' },
+    });
+    expect(approve.statusCode).toBe(200);
+
+    // 4. Member can now switch into scholar view
+    const sw = await app.inject({
+      method: 'POST',
+      url: '/api/access/switch-mode',
+      headers: { 'x-user-id': user.id },
+      payload: { mode: 'scholar' },
+    });
+    expect(sw.statusCode).toBe(200);
+    expect(sw.json().activeMode).toBe('scholar');
+
+    // 5. Super Admin can switch into ALL modes
+    for (const mode of ['member', 'scholar', 'concierge', 'ops', 'admin']) {
+      const admSw = await app.inject({
+        method: 'POST',
+        url: '/api/access/switch-mode',
+        headers: { 'x-user-id': adminId },
+        payload: { mode },
+      });
+      expect(admSw.statusCode).toBe(200);
+    }
+
+    // 6. Super Admin blocks and then allows user
+    await app.inject({
+      method: 'PATCH',
+      url: `/api/admin/users/${user.id}/status`,
+      headers: { 'x-user-id': adminId },
+      payload: { isBlocked: true },
+    });
+    const blockedCheck = await app.inject({
+      method: 'GET',
+      url: '/api/access/my',
+      headers: { 'x-user-id': user.id },
+    });
+    expect(blockedCheck.statusCode).toBe(403);
+
+    await app.inject({
+      method: 'PATCH',
+      url: `/api/admin/users/${user.id}/status`,
+      headers: { 'x-user-id': adminId },
+      payload: { isBlocked: false },
+    });
+    const allowedCheck = await app.inject({
+      method: 'GET',
+      url: '/api/access/my',
+      headers: { 'x-user-id': user.id },
+    });
+    expect(allowedCheck.statusCode).toBe(200);
+  });
 });
