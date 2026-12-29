@@ -260,7 +260,7 @@ export const AI_ASTROLOGERS: AiAstrologerPersona[] = [
 ];
 
 // Deterministic expansion to EXACT 200 specialized AI Astrologers:
-// 75 Female (9 flagship + 66 generated) + 125 Male (8 flagship + 117 generated) = 200
+// 75% Female = 150 Female (9 flagship + 141 generated) + 50 Male (8 flagship + 42 generated) = 200
 const MALE_PREFIXES = ['', 'Acharya ', 'Pt. ', 'Guide ', 'Dr. '];
 const FEMALE_PREFIXES = ['', 'Guide ', 'Dr. ', 'Acharya '];
 
@@ -270,7 +270,6 @@ const MALE_FIRST = [
   'Kailash', 'Kishore', 'Mahesh', 'Manish', 'Manoj', 'Mohit', 'Mukesh', 'Narendra', 'Naresh', 'Nikhil',
   'Nitin', 'Pankaj', 'Prakash', 'Praveen', 'Rajesh', 'Ramesh', 'Ravi', 'Rohit', 'Sachin', 'Sandeep',
   'Sanjay', 'Santosh', 'Satish', 'Saurabh', 'Shankar', 'Shivam', 'Subhash', 'Sunil', 'Suresh', 'Umesh',
-  'Varun', 'Vijay', 'Vinod', 'Vivek', 'Yash', 'Yogesh', 'Raghav', 'Pranav', 'Siddharth', 'Harsh',
 ];
 
 const FEMALE_FIRST = [
@@ -280,7 +279,15 @@ const FEMALE_FIRST = [
   'Radha', 'Ragini', 'Rashmi', 'Rekha', 'Renu', 'Richa', 'Ritu', 'Sadhna', 'Sarita', 'Seema',
   'Shalini', 'Shikha', 'Shobha', 'Sneha', 'Sonia', 'Sudha', 'Suman', 'Sunita', 'Swati', 'Vandana',
   'Aishwarya', 'Aparna', 'Chitra', 'Damini', 'Garima', 'Ishita', 'Kirti', 'Kritika', 'Madhuri', 'Nandita',
-  'Neelam', 'Nikita', 'Parvati', 'Shruti', 'Smriti', 'Tanvi',
+  'Neelam', 'Nikita', 'Parvati', 'Shruti', 'Smriti', 'Tanvi', 'Aarti', 'Asha', 'Bina', 'Charu',
+  'Chhaya', 'Deeksha', 'Gauri', 'Gayatri', 'Harshita', 'Heena', 'Hemlata', 'Isha', 'Juhi', 'Kajal',
+  'Kalpana', 'Karuna', 'Kavita', 'Khushi', 'Kiran', 'Krupa', 'Leela', 'Lipika', 'Manisha', 'Manju',
+  'Megha', 'Minal', 'Mona', 'Monika', 'Mridula', 'Namrata', 'Neeru', 'Neetu', 'Nidhi', 'Nirmala',
+  'Nupur', 'Payal', 'Poonam', 'Pragati', 'Pratibha', 'Prerna', 'Purnima', 'Rachna', 'Rajni', 'Rakhi',
+  'Rama', 'Ranjana', 'Reema', 'Reena', 'Roshni', 'Ruchi', 'Rupali', 'Sangeeta', 'Sanjana', 'Sapna',
+  'Savita', 'Sejal', 'Sharda', 'Sheetal', 'Shilpa', 'Shweta', 'Smita', 'Sonali', 'Srishti', 'Sujata',
+  'Sulekha', 'Supriya', 'Sushma', 'Tanu', 'Trisha', 'Urmila', 'Usha', 'Vaishali', 'Varsha', 'Veena',
+  'Vibha',
 ];
 
 const EXTRA_LAST = [
@@ -334,8 +341,8 @@ const ACCENT_POOL = [
 ];
 
 const BASE_COUNT = AI_ASTROLOGERS.length; // 17 flagship (9 female + 8 male)
-const FEMALE_TO_ADD = 66;                 // 9 + 66 = 75 total female AI Astrologers
-const MALE_TO_ADD = 117;                  // 8 + 117 = 125 total male AI Astrologers
+const FEMALE_TO_ADD = 141;                // 9 + 141 = 150 female (exact 75% of 200!)
+const MALE_TO_ADD = 42;                   // 8 + 42  = 50 male (exact 25% of 200!)
 
 for (let i = 0; i < FEMALE_TO_ADD + MALE_TO_ADD; i++) {
   const isFemale = i < FEMALE_TO_ADD;
