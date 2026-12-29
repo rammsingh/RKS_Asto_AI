@@ -1421,13 +1421,41 @@ export default function App() {
                       </ul>
                     </div>
                     <button
-                      onClick={() => {
-                        if (!userId && p.code !== 'free') {
-                          setAuthSubMode('register');
-                          setTab('auth');
+                      onClick={async () => {
+                        if (p.code === 'free') {
+                          setTab('chat');
                           return;
                         }
-                        setTab(p.code === 'session_1to1' ? 'scholars' : 'chat');
+                        if (!userId) {
+                          setAuthSubMode('register');
+                          setTab('auth');
+                          notify('Sign in quickly to continue to secure Razorpay checkout.');
+                          return;
+                        }
+                        try {
+                          notify(`Creating secure payment link for ${p.name}...`);
+                          const res = await fetch('/api/payments/razorpay/create-link', {
+                            method: 'POST',
+                            headers: { 'Content-Type': 'application/json' },
+                            body: JSON.stringify({
+                              planCode: p.code,
+                              currency,
+                              customerName: regName.trim() || userName || undefined,
+                            }),
+                          });
+                          const data = await res.json();
+                          if (res.ok && data.paymentUrl) {
+                            window.location.href = data.paymentUrl;
+                            return;
+                          }
+                          if (res.ok && data.mode === 'mock') {
+                            notify(data.message || 'Add RAZORPAY_KEY_ID & RAZORPAY_KEY_SECRET in .env to enable live checkout.');
+                            return;
+                          }
+                          notify(data.error || 'Could not start checkout. Please try again.');
+                        } catch {
+                          notify('Unable to reach payment server right now.');
+                        }
                       }}
                       className={`mt-5 min-h-[42px] w-full rounded-xl text-xs font-semibold transition ${
                         isPopular
@@ -1435,7 +1463,7 @@ export default function App() {
                           : 'border border-gold/30 text-gold hover:bg-gold hover:text-white'
                       }`}
                     >
-                      {p.code === 'session_1to1' ? 'Choose an Expert' : 'Get Started'}
+                      {p.code === 'session_1to1' ? 'Choose & Pay Now →' : p.code === 'free' ? 'Start Free →' : 'Get Started & Pay →'}
                     </button>
                   </div>
                 );

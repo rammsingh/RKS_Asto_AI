@@ -128,6 +128,77 @@ export function buildServer(existingStore?: AppStore) {
 
   app.get('/api/panchang/today', async () => getDailyPanchang(new Date()));
 
+  // Server-authoritative Razorpay Payment Link creator (never trusts client amounts!)
+  app.post('/api/payments/razorpay/create-link', async (req, reply) => {
+    const parsed = z.object({
+      planCode: z.enum(['starter', 'pro', 'session_1to1']),
+      currency: z.enum(['INR', 'USD']).default('INR'),
+      customerName: z.string().max(80).optional(),
+      customerEmail: z.string().email().optional(),
+      customerPhone: z.string().max(20).optional(),
+    }).safeParse(req.body);
+    if (!parsed.success) return reply.code(400).send({ error: parsed.error.flatten() });
+
+    const { planCode, currency, customerName, customerEmail, customerPhone } = parsed.data;
+    const PLAN_AMOUNTS: Record<'starter' | 'pro' | 'session_1to1', { inr: number; usd: number; label: string }> = {
+      starter: { inr: 19900, usd: 499, label: 'RKS Astro — Starter Voice Plan (Monthly)' },
+      pro: { inr: 69900, usd: 1999, label: 'RKS Astro — Pro Voice Plan (Monthly)' },
+      session_1to1: { inr: 500000, usd: 12000, label: 'RKS Astro — Premium 1-to-1 Human Expert Session' },
+    };
+    const meta = PLAN_AMOUNTS[planCode];
+    const amount = currency === 'INR' ? meta.inr : meta.usd;
+
+    if (!ENV.razorpayKeyId || !ENV.razorpayKeySecret) {
+      return {
+        mode: 'mock',
+        paymentUrl: null,
+        planCode,
+        currency,
+        amountSubunits: amount,
+        message: 'Razorpay keys not loaded yet. Add RAZORPAY_KEY_ID and RAZORPAY_KEY_SECRET to .env and restart API to redirect to live payment links.',
+      };
+    }
+
+    try {
+      const auth = Buffer.from(`${ENV.razorpayKeyId}:${ENV.razorpayKeySecret}`).toString('base64');
+      const rzpRes = await fetch('https://api.razorpay.com/v1/payment_links', {
+        method: 'POST',
+        headers: {
+          Authorization: `Basic ${auth}`,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          amount,
+          currency,
+          description: meta.label,
+          customer: {
+            name: customerName || 'RKS Astro Member',
+            email: customerEmail || undefined,
+            contact: customerPhone || undefined,
+          },
+          notify: { sms: Boolean(customerPhone), email: Boolean(customerEmail) },
+          reminder_enable: true,
+          callback_url: `${ENV.publicWebUrl}/?payment=success&plan=${planCode}`,
+          callback_method: 'get',
+        }),
+      });
+      const rzpData = (await rzpRes.json()) as { id?: string; short_url?: string; error?: { description?: string } };
+      if (!rzpRes.ok || !rzpData.short_url) {
+        return reply.code(502).send({ error: rzpData.error?.description || 'Failed to create Razorpay payment link.' });
+      }
+      return {
+        mode: ENV.razorpayKeyId.startsWith('rzp_live_') ? 'live' : 'sandbox',
+        paymentUrl: rzpData.short_url,
+        paymentLinkId: rzpData.id,
+        planCode,
+        currency,
+        amountSubunits: amount,
+      };
+    } catch {
+      return reply.code(502).send({ error: 'Unable to reach Razorpay API right now.' });
+    }
+  });
+
   // v3.1 AstroSage-Parity Deterministic Advanced Astrology Endpoint (zero LLM cost)
   const BirthPayloadSchema = z.object({
     dob: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
