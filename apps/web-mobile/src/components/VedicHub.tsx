@@ -9,6 +9,7 @@ import {
   Calculator,
   Orbit,
   Star,
+  Leaf,
 } from 'lucide-react';
 import {
   INDIAN_CALENDAR_2027,
@@ -33,6 +34,7 @@ export type HubSection =
   | 'gochar'
   | 'rashi'
   | 'lalkitab'
+  | 'wellness'
   | 'calculators';
 
 interface KundliResult {
@@ -146,6 +148,7 @@ export function VedicHub({
     { id: 'gochar', label: 'Gochar', icon: Orbit },
     { id: 'rashi', label: '12 Rashis', icon: Star },
     { id: 'lalkitab', label: 'Lal Kitab / Upay', icon: BookOpen },
+    { id: 'wellness', label: 'Wellness', icon: Leaf },
     { id: 'calculators', label: 'Calculators', icon: Calculator },
   ];
 
@@ -653,7 +656,51 @@ export function VedicHub({
         </div>
       )}
 
-      {/* 9. FREE CALCULATORS */}
+      {/* 9. EVERYDAY WELLNESS & TRADITIONAL BALANCE (non-clinical, calm habits) */}
+      {section === 'wellness' && (
+        <div className="space-y-5">
+          <div className="rounded-3xl bg-gradient-to-br from-[#C62828] to-[#9E1F1F] p-6 text-white shadow-sm">
+            <h1 className="text-2xl font-bold">Everyday Wellness &amp; Traditional Balance</h1>
+            <p className="mt-1 max-w-2xl text-xs text-white/90 sm:text-sm">
+              Simple, non-clinical practices inspired by Indian mindfulness traditions to invite calm, focus, and steady daily rhythm.
+            </p>
+          </div>
+          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            {[
+              { title: 'Gentle Breathwork (Pranayama)', tag: '5 min daily', persona: 'reiki-shanti', desc: 'Slow box breathing or alternate-nostril pauses between work blocks to settle restless thoughts.' },
+              { title: 'Sound & Mantra Calm', tag: 'Morning / Dusk', persona: 'positive-saathi', desc: 'Quiet humming or gentle instrumental listening to ease transition into focused work or restful sleep.' },
+              { title: 'Color & Natural Light Balance', tag: 'Environment', persona: 'vastu-meera', desc: 'Welcome morning sunlight and keep warm, uncluttered cream or soft yellow tones where you relax.' },
+              { title: 'Gratitude & Evening Journaling', tag: '3 lines nightly', persona: 'positive-saathi', desc: 'Write down one small win, one lesson, and one person you appreciate before putting away your phone.' },
+              { title: 'Grounding & Nature Walk', tag: '10–15 min', persona: 'reiki-shanti', desc: 'A calm unhurried walk outdoors with steady posture helps clear mental fatigue naturally.' },
+              { title: 'Clutter-Free Space Reset', tag: 'Feng Shui & Vastu', persona: 'fengshui-lin', desc: 'Clearing your desk and entryway for 5 minutes creates an immediate feeling of openness and order.' },
+            ].map((w) => (
+              <div key={w.title} className="flex flex-col justify-between rounded-2xl border border-gold/20 bg-slatecard p-5 shadow-sm transition hover:border-gold">
+                <div>
+                  <div className="flex items-start justify-between gap-2">
+                    <span className="text-sm font-bold text-gold">{w.title}</span>
+                    <span className="shrink-0 rounded-full bg-elevated px-2 py-0.5 text-[10px] font-semibold text-ivory">{w.tag}</span>
+                  </div>
+                  <p className="mt-2 text-xs leading-relaxed text-muted">{w.desc}</p>
+                </div>
+                <button
+                  onClick={() => {
+                    if (onAskAiPersona) onAskAiPersona(w.persona, `Guide me through a simple 5-minute ${w.title} routine for everyday calm.`);
+                    else onAskAi(`Guide me through a simple 5-minute ${w.title} routine for everyday calm.`);
+                  }}
+                  className="mt-3 self-start text-xs font-semibold text-gold hover:underline"
+                >
+                  Try with AI Guide →
+                </button>
+              </div>
+            ))}
+          </div>
+          <p className="rounded-xl border border-gold/20 bg-elevated p-3 text-center text-[11px] text-muted">
+            Wellness note: Shared strictly for relaxation, positive mindset, and cultural reflection — not medical diagnosis, therapy, or clinical treatment. Always consult a qualified doctor for health concerns.
+          </p>
+        </div>
+      )}
+
+      {/* 10. FREE CALCULATORS */}
       {section === 'calculators' && (
         <div className="space-y-5">
           <div className="rounded-3xl bg-gradient-to-br from-[#C62828] to-[#9E1F1F] p-6 text-white shadow-sm">
