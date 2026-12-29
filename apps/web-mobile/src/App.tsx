@@ -25,6 +25,7 @@ import { VedicHub, type HubSection } from './components/VedicHub';
 import { PlaceAutocomplete } from './components/PlaceAutocomplete';
 import { AdSlot } from './components/AdSlot';
 import { RASHIFAL_2027 } from './data/vedicHubData';
+import { AI_ASTROLOGERS, AI_DISCIPLINES, AI_LANGUAGES } from './data/aiAstrologers';
 
 type Tab = 'home' | 'calendar' | 'chat' | 'vault' | 'scholars' | 'pricing' | 'account' | 'admin' | 'auth';
 type ViewMode = 'member' | 'scholar' | 'concierge' | 'ops' | 'admin';
@@ -282,6 +283,9 @@ export default function App() {
 
   // Chat state
   const [agentSlug, setAgentSlug] = useState('vedic-guru-aarav');
+  const [aiQuery, setAiQuery] = useState('');
+  const [aiDiscipline, setAiDiscipline] = useState('All');
+  const [aiLang, setAiLang] = useState('All');
   const [input, setInput] = useState('');
   const [messages, setMessages] = useState<ChatMsg[]>([]);
   const [remaining, setRemaining] = useState<number>(5);
@@ -1447,51 +1451,16 @@ export default function App() {
           </div>
         )}
 
-        {/* AI ASTROLOGERS SHOWCASE + CHAT */}
+        {/* AI ASTROLOGERS SHOWCASE (12 Specialized Experts + Filters) + CHAT */}
         {tab === 'chat' && (() => {
-          const aiAstrologers = [
-            {
-              slug: 'vedic-guru-aarav',
-              name: 'Guru Aarav AI',
-              initials: 'GA',
-              specialty: 'Birth Chart, Dasha & Life Path',
-              langs: 'English · Hindi · Hinglish + 14 more',
-              desc: 'Warm, structured Vedic chart insights for clarity on strengths, timing, and everyday direction.',
-              prompts: ['Explain my career strengths calmly', 'What should I focus on this week?'],
-              accent: 'from-[#C62828] to-[#9E1F1F]',
-            },
-            {
-              slug: 'career-guide-dev',
-              name: 'Coach Dev AI',
-              initials: 'CD',
-              specialty: 'Career, Leadership & Study',
-              langs: 'English · Hindi · Tamil · Telugu',
-              desc: 'Practical decision frameworks for job transitions, workplace stress, exams, and long-term goals.',
-              prompts: ['Help me prepare for a career move', 'How can I stay focused under pressure?'],
-              accent: 'from-[#D97706] to-[#B45309]',
-            },
-            {
-              slug: 'positive-saathi',
-              name: 'Saathi AI',
-              initials: 'SA',
-              specialty: 'Positive Mindset & Everyday Calm',
-              langs: 'English · Hindi · Hinglish · Marathi',
-              desc: 'Gentle, grounding companion for daily stress, confidence building, and peaceful routines.',
-              prompts: ['Give me a 2-minute calm reset', 'Help me reframe a stressful day'],
-              accent: 'from-[#0F766E] to-[#115E59]',
-            },
-            {
-              slug: 'vastu-meera',
-              name: 'Meera AI',
-              initials: 'ME',
-              specialty: 'Home Harmony, Family & Balance',
-              langs: 'English · Hindi · Gujarati · Bengali',
-              desc: 'Simple, practical suggestions for peaceful living spaces, family communication, and daily harmony.',
-              prompts: ['Simple tips for a calmer workspace', 'How to improve family communication?'],
-              accent: 'from-[#4338CA] to-[#3730A3]',
-            },
-          ];
-          const activePersona = aiAstrologers.find((a) => a.slug === agentSlug) ?? aiAstrologers[0];
+          const activePersona = AI_ASTROLOGERS.find((a) => a.slug === agentSlug) ?? AI_ASTROLOGERS[0];
+          const aq = aiQuery.trim().toLowerCase();
+          const filteredAi = AI_ASTROLOGERS.filter((a) => {
+            if (aiDiscipline !== 'All' && a.discipline !== aiDiscipline) return false;
+            if (aiLang !== 'All' && !a.langList.includes(aiLang)) return false;
+            if (aq && !`${a.name} ${a.discipline} ${a.specialty} ${a.langs} ${a.desc}`.toLowerCase().includes(aq)) return false;
+            return true;
+          });
           let savedProfile: {
             name?: string;
             gender?: string;
@@ -1558,15 +1527,42 @@ export default function App() {
                 </button>
               </div>
 
-              {/* Attractive AI Persona Cards */}
-              <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-                {aiAstrologers.map((a) => {
+              {/* Search & Specialty / Language Filter Bar */}
+              <div className="grid gap-2.5 rounded-2xl border border-gold/20 bg-slatecard p-4 shadow-sm sm:grid-cols-3">
+                <input
+                  value={aiQuery}
+                  onChange={(e) => setAiQuery(e.target.value)}
+                  placeholder="Search AI astrologer, KP, Lal Kitab, Tarot..."
+                  className="min-h-[42px] rounded-xl border border-gold/20 bg-obsidian px-3 text-xs text-ivory outline-none focus:border-gold"
+                />
+                <select
+                  value={aiDiscipline}
+                  onChange={(e) => setAiDiscipline(e.target.value)}
+                  className="min-h-[42px] rounded-xl border border-gold/20 bg-obsidian px-3 text-xs text-ivory outline-none focus:border-gold"
+                >
+                  {AI_DISCIPLINES.map((d) => (
+                    <option key={d} value={d}>{d === 'All' ? 'All Specialties (12 Experts)' : d}</option>
+                  ))}
+                </select>
+                <select
+                  value={aiLang}
+                  onChange={(e) => setAiLang(e.target.value)}
+                  className="min-h-[42px] rounded-xl border border-gold/20 bg-obsidian px-3 text-xs text-ivory outline-none focus:border-gold"
+                >
+                  {AI_LANGUAGES.map((l) => (
+                    <option key={l} value={l}>{l === 'All' ? 'All Languages' : l}</option>
+                  ))}
+                </select>
+              </div>
+
+              {/* 12 Specialized AI Astrologer Cards (3-column expert-style grid) */}
+              <div className="grid gap-3.5 sm:grid-cols-2 lg:grid-cols-3">
+                {filteredAi.map((a) => {
                   const selected = agentSlug === a.slug;
                   return (
-                    <button
+                    <div
                       key={a.slug}
-                      onClick={() => setAgentSlug(a.slug)}
-                      className={`flex flex-col justify-between rounded-2xl border p-4 text-left shadow-sm transition ${
+                      className={`flex flex-col justify-between rounded-2xl border p-4 shadow-sm transition ${
                         selected
                           ? 'border-gold bg-elevated ring-2 ring-gold/25'
                           : 'border-gold/20 bg-slatecard hover:border-gold'
@@ -1574,30 +1570,48 @@ export default function App() {
                     >
                       <div>
                         <div className="flex items-start justify-between gap-2">
-                          <div className={`flex h-11 w-11 items-center justify-center rounded-2xl bg-gradient-to-br ${a.accent} text-sm font-bold text-white shadow-sm`}>
-                            {a.initials}
+                          <div className="flex items-center gap-3">
+                            <div className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-gradient-to-br ${a.accent} text-sm font-bold text-white shadow-sm ring-2 ring-white`}>
+                              {a.initials}
+                            </div>
+                            <div>
+                              <div className="text-sm font-bold text-ivory">{a.name}</div>
+                              <div className="text-[11px] font-semibold text-gold">{a.discipline}</div>
+                            </div>
                           </div>
-                          <span className="rounded-full bg-emerald-50 px-2 py-0.5 text-[10px] font-semibold text-emerald-700">
-                            ● Online
+                          <span className="shrink-0 rounded-full border border-emerald-200 bg-emerald-50 px-2 py-0.5 text-[10px] font-semibold text-emerald-700">
+                            ● 24×7
                           </span>
                         </div>
-                        <div className="mt-3 text-sm font-bold text-ivory">{a.name}</div>
-                        <div className="text-[11px] font-semibold text-gold">{a.specialty}</div>
-                        <p className="mt-1.5 text-[11px] leading-relaxed text-muted">{a.desc}</p>
+                        <div className="mt-2.5 text-xs font-medium text-ivory">{a.specialty}</div>
+                        <p className="mt-1 text-[11px] leading-relaxed text-muted">{a.desc}</p>
+                        <div className="mt-2 text-[11px] text-muted">{a.langs}</div>
                       </div>
-                      <div className="mt-3 flex items-center justify-between border-t border-gold/10 pt-2.5 text-[11px]">
-                        <span className="truncate text-muted">{a.langs.split(' + ')[0]}</span>
-                        <span className="shrink-0 font-semibold text-gold">
-                          {selected ? 'Active ✓' : 'Select →'}
+                      <div className="mt-3.5 flex items-center justify-between border-t border-gold/10 pt-3">
+                        <span className="rounded-full bg-obsidian px-2.5 py-0.5 text-[10px] font-semibold text-emerald-700">
+                          Free Text Chat
                         </span>
+                        <button
+                          onClick={() => {
+                            setAgentSlug(a.slug);
+                            document.getElementById('ai-chat-window')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                          }}
+                          className={`rounded-xl px-3.5 py-1.5 text-xs font-semibold transition ${
+                            selected
+                              ? 'bg-emerald-600 text-white'
+                              : 'bg-gold text-white hover:bg-gold-dark'
+                          }`}
+                        >
+                          {selected ? 'Chatting ✓' : 'Chat Now →'}
+                        </button>
                       </div>
-                    </button>
+                    </div>
                   );
                 })}
               </div>
 
               {/* Active Chat Window */}
-              <div className="rounded-3xl border border-gold/20 bg-slatecard p-5 shadow-sm">
+              <div id="ai-chat-window" className="scroll-mt-24 rounded-3xl border border-gold/20 bg-slatecard p-5 shadow-sm">
                 <div className="mb-3 flex flex-wrap items-center justify-between gap-2 border-b border-gold/10 pb-3">
                   <div>
                     <div className="text-sm font-bold text-ivory">Chatting with {activePersona.name}</div>
