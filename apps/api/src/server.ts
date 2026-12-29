@@ -81,14 +81,25 @@ export function buildServer(existingStore?: AppStore) {
     return db.ok ? { status: 'ready', db } : reply.code(503).send({ status: 'degraded', db });
   });
 
-  app.get('/api/config/public', async () => ({
-    brand: BRAND_CONFIG,
-    activeLocales: ACTIVE_LAUNCH_LOCALES,
-    supportedLocales: SUPPORTED_LOCALES,
-    featureFlags: store.featureFlags,
-    tiers: Array.from(store.tiers.values()),
-    elevenBurstEnabled: false,
-  }));
+  app.get('/api/config/public', async (req) => {
+    const rawCountry =
+      req.headers['cf-ipcountry'] ??
+      req.headers['x-vercel-ip-country'] ??
+      req.headers['x-country-code'];
+    const headerCountry = typeof rawCountry === 'string' ? rawCountry.trim().toUpperCase() : '';
+    const detectedCountry = headerCountry && headerCountry.length === 2 ? headerCountry : 'UNKNOWN';
+    const detectedCurrency = detectedCountry === 'IN' ? 'INR' : detectedCountry === 'UNKNOWN' ? 'AUTO' : 'USD';
+    return {
+      brand: BRAND_CONFIG,
+      activeLocales: ACTIVE_LAUNCH_LOCALES,
+      supportedLocales: SUPPORTED_LOCALES,
+      featureFlags: store.featureFlags,
+      tiers: Array.from(store.tiers.values()),
+      elevenBurstEnabled: false,
+      detectedCountry,
+      detectedCurrency,
+    };
+  });
 
   app.get('/api/panchang/today', async () => getDailyPanchang(new Date()));
 

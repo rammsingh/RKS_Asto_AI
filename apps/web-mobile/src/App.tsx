@@ -45,6 +45,7 @@ interface VaultItem {
 }
 
 const LANGUAGES = [
+  { code: 'en-IN', label: 'English (India)' },
   { code: 'en-US', label: 'English (US)' },
   { code: 'en-GB', label: 'English (UK)' },
   { code: 'hi-IN', label: 'हिन्दी (Hindi)' },
@@ -64,6 +65,20 @@ const LANGUAGES = [
   { code: 'bho-IN', label: 'भोजपुरी' },
 ];
 
+function detectLocalCountry(): 'IN' | 'GLOBAL' {
+  try {
+    const tz = Intl.DateTimeFormat().resolvedOptions().timeZone || '';
+    if (tz === 'Asia/Kolkata' || tz === 'Asia/Calcutta') return 'IN';
+    const navLang = (navigator.language || '').toLowerCase();
+    if (navLang.endsWith('-in') || ['hi', 'gu', 'mr', 'ta', 'te', 'bn', 'kn', 'ml', 'pa', 'or', 'as'].some((p) => navLang.startsWith(p))) {
+      return 'IN';
+    }
+  } catch {
+    // ignore
+  }
+  return 'GLOBAL';
+}
+
 const TIERS = [
   { code: 'free', name: 'S0 · Free Discovery', inr: '₹0', usd: '$0', desc: 'Kundli, Panchang & 5 lifetime AI Qs (no free voice)' },
   { code: 'starter', name: 'S1 · Starter Clarity', inr: '₹199/mo', usd: '$4.99/mo', desc: '40 AI Qs/mo · 3m Sarvam / 2m Eleven · 3 Vault profiles' },
@@ -74,8 +89,11 @@ const TIERS = [
 const ADMIN_DEMO_ID = '00000000-0000-4000-8000-000000000001';
 
 export default function App() {
+  const initialIsIndia = detectLocalCountry() === 'IN';
   const [tab, setTab] = useState<Tab>('home');
-  const [lang, setLang] = useState('en-US');
+  const [countryCode, setCountryCode] = useState<string>(initialIsIndia ? 'IN' : 'US');
+  const [currency, setCurrency] = useState<'INR' | 'USD'>(initialIsIndia ? 'INR' : 'USD');
+  const [lang, setLang] = useState(initialIsIndia ? 'en-IN' : 'en-US');
   const [userId, setUserId] = useState<string | null>(null);
   const [userTier, setUserTier] = useState<string>('free');
   const [age18, setAge18] = useState(false);
@@ -116,6 +134,18 @@ export default function App() {
   } | null>(null);
 
   useEffect(() => {
+    fetch('/api/config/public')
+      .then((r) => (r.ok ? r.json() : null))
+      .then((cfg) => {
+        if (cfg?.detectedCountry && cfg.detectedCountry !== 'UNKNOWN') {
+          setCountryCode(cfg.detectedCountry);
+          setCurrency(cfg.detectedCurrency === 'INR' ? 'INR' : 'USD');
+          if (cfg.detectedCountry === 'IN') {
+            setLang((prev) => (prev === 'en-US' ? 'en-IN' : prev));
+          }
+        }
+      })
+      .catch(() => undefined);
     fetch('/api/panchang/today')
       .then((r) => (r.ok ? r.json() : null))
       .then((d) => d && setPanchang(d))
@@ -422,13 +452,13 @@ export default function App() {
               {TIERS.map((t) => (
                 <div key={t.code} className="rounded-2xl border border-gold/20 bg-slatecard p-5">
                   <div className="text-xs text-gold">{t.name}</div>
-                  <div className="mt-2 text-2xl font-semibold text-ivory">{lang === 'en-US' || lang === 'en-GB' ? t.usd : t.inr}</div>
+                  <div className="mt-2 text-2xl font-semibold text-ivory">{currency === 'INR' ? t.inr : t.usd}</div>
                   <p className="mt-2 text-xs text-muted">{t.desc}</p>
                 </div>
               ))}
             </div>
             <p className="text-xs text-muted">
-              Stage 4 Private Circle (₹60,000/yr | $1,200/yr) is architected behind a Day-1 feature flag. All guidance is for spiritual reflection and clarity only — not medical, legal, or SEBI investment advice.
+              Showing pricing in <strong>{currency}</strong> ({countryCode === 'IN' ? 'India · ex-GST' : 'International'}). Stage 4 Private Circle ({currency === 'INR' ? '₹60,000/yr' : '$1,200/yr'}) is architected behind a Day-1 feature flag. All guidance is for spiritual reflection and clarity only — not medical, legal, or SEBI investment advice.
             </p>
           </div>
         )}
@@ -550,7 +580,9 @@ export default function App() {
               {scholars.map((s) => (
                 <div key={s.id} className="rounded-2xl border border-gold/20 bg-slatecard p-5">
                   <div className="font-medium text-ivory">{s.displayName}</div>
-                  <div className="mt-1 text-xs text-muted">{s.disciplines.join(' / ')} · ₹{s.sessionFeeInr} / ${s.sessionFeeUsd} · ★ {s.avgRating}</div>
+                  <div className="mt-1 text-xs text-muted">
+                    {s.disciplines.join(' / ')} · {currency === 'INR' ? `₹${s.sessionFeeInr.toLocaleString('en-IN')}` : `$${s.sessionFeeUsd}`} · ★ {s.avgRating}
+                  </div>
                   <p className="mt-2 text-xs text-muted">{s.bio}</p>
                   <button onClick={() => bookScholarSession(s.id)} className="mt-4 min-h-[40px] w-full rounded-xl border border-gold/40 text-xs text-gold hover:bg-gold/10">
                     Book Private 1:1 Session
