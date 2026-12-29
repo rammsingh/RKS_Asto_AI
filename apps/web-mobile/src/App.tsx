@@ -1064,81 +1064,221 @@ export default function App() {
           </div>
         )}
 
-        {/* ASK AI */}
-        {tab === 'chat' && (
-          <div className="mx-auto max-w-3xl space-y-4">
-            <div className="flex flex-wrap items-center gap-2">
-              {[
-                { slug: 'vedic-guru-aarav', label: 'Guru Aarav · Life & Chart' },
-                { slug: 'career-guide-dev', label: 'Coach Dev · Career' },
-                { slug: 'positive-saathi', label: 'Saathi · Calm & Clarity' },
-                { slug: 'vastu-meera', label: 'Meera · Home & Balance' },
-              ].map((a) => (
-                <button
-                  key={a.slug}
-                  onClick={() => setAgentSlug(a.slug)}
-                  className={`min-h-[40px] rounded-full px-4 text-xs transition ${
-                    agentSlug === a.slug ? 'bg-gold font-semibold text-white' : 'border border-gold/20 bg-slatecard text-ivory hover:border-gold/40'
-                  }`}
-                >
-                  {a.label}
-                </button>
-              ))}
-              <span className="ms-auto text-xs text-muted">{remaining} free Qs left</span>
-            </div>
+        {/* AI ASTROLOGERS SHOWCASE + CHAT */}
+        {tab === 'chat' && (() => {
+          const aiAstrologers = [
+            {
+              slug: 'vedic-guru-aarav',
+              name: 'Guru Aarav AI',
+              initials: 'GA',
+              specialty: 'Birth Chart, Dasha & Life Path',
+              langs: 'English · Hindi · Hinglish + 14 more',
+              desc: 'Warm, structured Vedic chart insights for clarity on strengths, timing, and everyday direction.',
+              prompts: ['Explain my career strengths calmly', 'What should I focus on this week?'],
+              accent: 'from-[#0E64C8] to-[#0A4E9E]',
+            },
+            {
+              slug: 'career-guide-dev',
+              name: 'Coach Dev AI',
+              initials: 'CD',
+              specialty: 'Career, Leadership & Study',
+              langs: 'English · Hindi · Tamil · Telugu',
+              desc: 'Practical decision frameworks for job transitions, workplace stress, exams, and long-term goals.',
+              prompts: ['Help me prepare for a career move', 'How can I stay focused under pressure?'],
+              accent: 'from-[#1D4ED8] to-[#1E40AF]',
+            },
+            {
+              slug: 'positive-saathi',
+              name: 'Saathi AI',
+              initials: 'SA',
+              specialty: 'Positive Mindset & Everyday Calm',
+              langs: 'English · Hindi · Hinglish · Marathi',
+              desc: 'Gentle, grounding companion for daily stress, confidence building, and peaceful routines.',
+              prompts: ['Give me a 2-minute calm reset', 'Help me reframe a stressful day'],
+              accent: 'from-[#0F766E] to-[#115E59]',
+            },
+            {
+              slug: 'vastu-meera',
+              name: 'Meera AI',
+              initials: 'ME',
+              specialty: 'Home Harmony, Family & Balance',
+              langs: 'English · Hindi · Gujarati · Bengali',
+              desc: 'Simple, practical suggestions for peaceful living spaces, family communication, and daily harmony.',
+              prompts: ['Simple tips for a calmer workspace', 'How to improve family communication?'],
+              accent: 'from-[#4338CA] to-[#3730A3]',
+            },
+          ];
+          const activePersona = aiAstrologers.find((a) => a.slug === agentSlug) ?? aiAstrologers[0];
 
-            <div className="min-h-[300px] space-y-3 rounded-3xl border border-gold/20 bg-slatecard p-5">
-              {messages.length === 0 && (
-                <div className="py-12 text-center">
-                  <Sparkles className="mx-auto h-7 w-7 text-gold/70" />
-                  <p className="mt-2 text-sm text-ivory">How can I help you today?</p>
-                  <p className="mt-1 text-xs text-muted">Ask about your day, career decisions, family harmony, or stress relief.</p>
+          return (
+            <div className="mx-auto max-w-5xl space-y-5">
+              {/* Attractive AI Astrologers Banner */}
+              <div className="rounded-3xl bg-gradient-to-br from-[#0E64C8] to-[#0A4E9E] p-6 text-white shadow-sm">
+                <div className="flex flex-wrap items-center justify-between gap-4">
+                  <div>
+                    <div className="inline-flex items-center gap-1.5 rounded-full bg-white/15 px-3 py-1 text-[11px] font-medium">
+                      <span className="h-2 w-2 rounded-full bg-emerald-300" /> Online 24×7 · Instant Replies · Ad-Free
+                    </div>
+                    <h1 className="mt-2.5 text-2xl font-bold">AI Astrologers &amp; Clarity Companions</h1>
+                    <p className="mt-1 max-w-xl text-xs text-white/90 sm:text-sm">
+                      Choose a specialized AI guide for calm, immediate answers in your language — or switch anytime to a verified human astrologer.
+                    </p>
+                  </div>
+                  <div className="flex flex-col gap-2 sm:items-end">
+                    <span className="rounded-full bg-white/20 px-3.5 py-1 text-xs font-semibold">
+                      {remaining} free {remaining === 1 ? 'question' : 'questions'} remaining
+                    </span>
+                    <button
+                      onClick={() => setTab('scholars')}
+                      className="rounded-xl bg-white px-4 py-2 text-xs font-semibold text-gold shadow-sm hover:bg-obsidian"
+                    >
+                      Talk to Premium Human Astrologers →
+                    </button>
+                  </div>
                 </div>
-              )}
-              {messages.map((m) => (
-                <div
-                  key={m.id}
-                  className={`rounded-2xl p-3.5 text-sm leading-relaxed ${
-                    m.sender === 'user' ? 'ms-auto max-w-[80%] bg-elevated text-ivory' : 'max-w-[90%] border border-gold/15 bg-obsidian text-ivory'
-                  }`}
+              </div>
+
+              {/* Dual Mode Switcher */}
+              <div className="flex flex-wrap items-center gap-2">
+                <button className="rounded-full bg-gold px-4 py-2 text-xs font-semibold text-white shadow-sm">
+                  AI Astrologers (24×7 Instant)
+                </button>
+                <button
+                  onClick={() => setTab('scholars')}
+                  className="rounded-full border border-gold/25 bg-slatecard px-4 py-2 text-xs font-semibold text-ivory hover:border-gold"
                 >
-                  <p>{m.text}</p>
-                  {m.helplines && (
-                    <div className="mt-3 space-y-1 rounded-xl border border-amber-400 bg-amber-50 p-3 text-xs text-amber-950">
-                      <div className="flex items-center gap-1.5 font-semibold text-amber-800">
-                        <AlertTriangle className="h-4 w-4" /> Free, Confidential Support Is Available
+                  Premium Human Astrologers (1-to-1 Voice)
+                </button>
+              </div>
+
+              {/* Attractive AI Persona Cards */}
+              <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+                {aiAstrologers.map((a) => {
+                  const selected = agentSlug === a.slug;
+                  return (
+                    <button
+                      key={a.slug}
+                      onClick={() => setAgentSlug(a.slug)}
+                      className={`flex flex-col justify-between rounded-2xl border p-4 text-left shadow-sm transition ${
+                        selected
+                          ? 'border-gold bg-elevated ring-2 ring-gold/25'
+                          : 'border-gold/20 bg-slatecard hover:border-gold'
+                      }`}
+                    >
+                      <div>
+                        <div className="flex items-start justify-between gap-2">
+                          <div className={`flex h-11 w-11 items-center justify-center rounded-2xl bg-gradient-to-br ${a.accent} text-sm font-bold text-white shadow-sm`}>
+                            {a.initials}
+                          </div>
+                          <span className="rounded-full bg-emerald-50 px-2 py-0.5 text-[10px] font-semibold text-emerald-700">
+                            ● Online
+                          </span>
+                        </div>
+                        <div className="mt-3 text-sm font-bold text-ivory">{a.name}</div>
+                        <div className="text-[11px] font-semibold text-gold">{a.specialty}</div>
+                        <p className="mt-1.5 text-[11px] leading-relaxed text-muted">{a.desc}</p>
                       </div>
-                      {m.helplines.map((h) => (
-                        <div key={h.number}>{h.service} ({h.region}): <strong>{h.number}</strong> · {h.hours}</div>
-                      ))}
+                      <div className="mt-3 flex items-center justify-between border-t border-gold/10 pt-2.5 text-[11px]">
+                        <span className="truncate text-muted">{a.langs.split(' + ')[0]}</span>
+                        <span className="shrink-0 font-semibold text-gold">
+                          {selected ? 'Active ✓' : 'Select →'}
+                        </span>
+                      </div>
+                    </button>
+                  );
+                })}
+              </div>
+
+              {/* Active Chat Window */}
+              <div className="rounded-3xl border border-gold/20 bg-slatecard p-5 shadow-sm">
+                <div className="mb-3 flex flex-wrap items-center justify-between gap-2 border-b border-gold/10 pb-3">
+                  <div>
+                    <div className="text-sm font-bold text-ivory">Chatting with {activePersona.name}</div>
+                    <div className="text-[11px] text-muted">{activePersona.specialty} · {activePersona.langs}</div>
+                  </div>
+                  <button
+                    onClick={() => setTab('pricing')}
+                    className="rounded-xl border border-gold/30 bg-elevated px-3 py-1.5 text-[11px] font-semibold text-gold hover:bg-gold hover:text-white"
+                  >
+                    Unlock 1-to-1 Voice →
+                  </button>
+                </div>
+
+                <div className="min-h-[260px] space-y-3">
+                  {messages.length === 0 && (
+                    <div className="py-6 text-center">
+                      <Sparkles className="mx-auto h-7 w-7 text-gold/70" />
+                      <p className="mt-2 text-sm font-semibold text-ivory">Ask {activePersona.name} anything on your mind</p>
+                      <p className="mt-1 text-xs text-muted">Tap a quick question below to get started instantly.</p>
+                      <div className="mt-4 flex flex-wrap justify-center gap-2">
+                        {activePersona.prompts.map((pr) => (
+                          <button
+                            key={pr}
+                            onClick={() => setInput(pr)}
+                            className="rounded-full border border-gold/25 bg-obsidian px-3.5 py-1.5 text-xs font-medium text-gold hover:bg-elevated"
+                          >
+                            “{pr}”
+                          </button>
+                        ))}
+                      </div>
                     </div>
                   )}
-                  {m.sender === 'assistant' && (
-                    <button onClick={() => flagReply(m.id)} className="mt-2 inline-flex items-center gap-1 text-[11px] text-muted hover:text-gold">
-                      <Flag className="h-3 w-3" /> Report reply
-                    </button>
-                  )}
+                  {messages.map((m) => (
+                    <div
+                      key={m.id}
+                      className={`rounded-2xl p-3.5 text-sm leading-relaxed ${
+                        m.sender === 'user' ? 'ms-auto max-w-[80%] bg-elevated text-ivory' : 'max-w-[90%] border border-gold/15 bg-obsidian text-ivory'
+                      }`}
+                    >
+                      <p>{m.text}</p>
+                      {m.helplines && (
+                        <div className="mt-3 space-y-1 rounded-xl border border-amber-400 bg-amber-50 p-3 text-xs text-amber-950">
+                          <div className="flex items-center gap-1.5 font-semibold text-amber-800">
+                            <AlertTriangle className="h-4 w-4" /> Free, Confidential Support Is Available
+                          </div>
+                          {m.helplines.map((h) => (
+                            <div key={h.number}>{h.service} ({h.region}): <strong>{h.number}</strong> · {h.hours}</div>
+                          ))}
+                        </div>
+                      )}
+                      {m.sender === 'assistant' && (
+                        <button onClick={() => flagReply(m.id)} className="mt-2 inline-flex items-center gap-1 text-[11px] text-muted hover:text-gold">
+                          <Flag className="h-3 w-3" /> Report reply
+                        </button>
+                      )}
+                    </div>
+                  ))}
                 </div>
-              ))}
-            </div>
 
-            <div className="flex gap-2">
-              <input
-                value={input}
-                onChange={(e) => setInput(e.target.value)}
-                onKeyDown={(e) => e.key === 'Enter' && sendChat()}
-                placeholder={userId ? 'Type your question here...' : 'Please sign in on Home first...'}
-                className="min-h-[46px] flex-1 rounded-2xl border border-gold/25 bg-slatecard px-4 text-sm text-ivory outline-none"
-              />
-              <button onClick={sendChat} disabled={!userId} className="min-h-[46px] rounded-2xl bg-gold px-6 text-sm font-semibold text-white disabled:opacity-40">
-                Send
-              </button>
+                <div className="mt-4 flex gap-2">
+                  <input
+                    value={input}
+                    onChange={(e) => setInput(e.target.value)}
+                    onKeyDown={(e) => e.key === 'Enter' && sendChat()}
+                    placeholder={userId ? `Ask ${activePersona.name} your question...` : 'Sign in first to start chatting...'}
+                    className="min-h-[46px] flex-1 rounded-2xl border border-gold/25 bg-obsidian px-4 text-sm text-ivory outline-none focus:border-gold"
+                  />
+                  <button
+                    onClick={() => {
+                      if (!userId) {
+                        setAuthSubMode('login');
+                        setTab('auth');
+                        return;
+                      }
+                      sendChat();
+                    }}
+                    className="min-h-[46px] rounded-2xl bg-gold px-6 text-sm font-semibold text-white hover:bg-gold-dark"
+                  >
+                    {userId ? 'Send' : 'Sign In'}
+                  </button>
+                </div>
+                <p className="mt-3 text-center text-[11px] text-muted">
+                  You are chatting with an AI companion — not a human, doctor, or therapist.
+                </p>
+              </div>
             </div>
-            <p className="text-center text-[11px] text-muted">
-              You are chatting with an AI companion — not a human, doctor, or therapist.
-            </p>
-          </div>
-        )}
+          );
+        })()}
 
         {/* FAMILY CIRCLE */}
         {tab === 'vault' && (
@@ -1186,17 +1326,30 @@ export default function App() {
           </div>
         )}
 
-        {/* 1-TO-1 EXPERTS (Varta-inspired discovery, filters, availability & verification) */}
+        {/* 1-TO-1 PREMIUM HUMAN ASTROLOGERS (Varta-inspired discovery, filters, availability & verification) */}
         {tab === 'scholars' && (
           <div className="mx-auto max-w-5xl space-y-5">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div>
-                <h2 className="text-xl font-semibold text-ivory">Talk to Verified Experts</h2>
-                <p className="text-sm text-muted">Private, live 1-to-1 voice conversation in your preferred language.</p>
+                <h2 className="text-xl font-semibold text-ivory">Talk to Premium Human Astrologers</h2>
+                <p className="text-sm text-muted">Real, verified human experts — private 1-to-1 voice conversation in all languages.</p>
               </div>
               <span className="rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1 text-xs font-medium text-emerald-700">
-                ● {scholars.filter((s) => s.availability === 'online').length} Online Now
+                ● {scholars.filter((s) => s.availability === 'online').length} Human Experts Online
               </span>
+            </div>
+
+            {/* Dual Mode Switcher: Human vs AI */}
+            <div className="flex flex-wrap items-center gap-2">
+              <button className="rounded-full bg-gold px-4 py-2 text-xs font-semibold text-white shadow-sm">
+                Premium Human Astrologers (1-to-1 Voice)
+              </button>
+              <button
+                onClick={() => setTab('chat')}
+                className="rounded-full border border-gold/25 bg-slatecard px-4 py-2 text-xs font-semibold text-ivory hover:border-gold"
+              >
+                AI Astrologers (24×7 Instant)
+              </button>
             </div>
 
             {/* Search & Filters */}

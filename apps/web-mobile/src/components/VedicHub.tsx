@@ -375,6 +375,56 @@ export function VedicHub({
               </div>
             </div>
           </div>
+
+          {/* Weekly Rahu Kaal Table (auto-highlights today) */}
+          <div className="rounded-2xl border border-gold/20 bg-slatecard p-5 shadow-sm">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h2 className="text-base font-bold text-ivory">Rahu Kaal Timings (Weekly Guide)</h2>
+                <p className="text-xs text-muted">Standard daytime reference assuming ~6:00 AM sunrise — exact minutes vary by city.</p>
+              </div>
+              <button
+                onClick={() => onAskAi(`Explain Rahu Kaal in calm, practical terms and how to make good use of that window without fear.`)}
+                className="text-xs font-semibold text-gold hover:underline"
+              >
+                Ask AI About Rahu Kaal →
+              </button>
+            </div>
+            <div className="mt-4 grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
+              {[
+                { day: 'Monday', dow: 1, window: '7:30 AM – 9:00 AM', tip: 'Good for quiet planning' },
+                { day: 'Tuesday', dow: 2, window: '3:00 PM – 4:30 PM', tip: 'Review pending tasks' },
+                { day: 'Wednesday', dow: 3, window: '12:00 PM – 1:30 PM', tip: 'Mindful lunch break' },
+                { day: 'Thursday', dow: 4, window: '1:30 PM – 3:00 PM', tip: 'Organize notes & study' },
+                { day: 'Friday', dow: 5, window: '10:30 AM – 12:00 PM', tip: 'Steady routine work' },
+                { day: 'Saturday', dow: 6, window: '9:00 AM – 10:30 AM', tip: 'Reflect & declutter' },
+                { day: 'Sunday', dow: 0, window: '4:30 PM – 6:00 PM', tip: 'Rest & family time' },
+              ].map((rk) => {
+                const isToday = new Date().getDay() === rk.dow;
+                return (
+                  <div
+                    key={rk.day}
+                    className={`rounded-xl border p-3 text-xs ${
+                      isToday
+                        ? 'border-gold bg-elevated ring-1 ring-gold/30'
+                        : 'border-gold/15 bg-obsidian'
+                    }`}
+                  >
+                    <div className="flex items-center justify-between">
+                      <span className="font-bold text-ivory">{rk.day}</span>
+                      {isToday && (
+                        <span className="rounded-full bg-gold px-2 py-0.5 text-[10px] font-semibold text-white">
+                          Today
+                        </span>
+                      )}
+                    </div>
+                    <div className="mt-1 font-semibold text-gold">{rk.window}</div>
+                    <div className="mt-0.5 text-[11px] text-muted">{rk.tip}</div>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
         </div>
       )}
 
