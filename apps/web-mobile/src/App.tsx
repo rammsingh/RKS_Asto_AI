@@ -279,14 +279,14 @@ export default function App() {
   async function signIn(provider: 'google' | 'apple' | 'super_admin') {
     if (provider === 'super_admin') {
       setUserId(ADMIN_DEMO_ID);
-      setUserName('RKS Super Admin');
+      setUserName('Ramakant Singh (Super Admin)');
       setUserTier('private_circle');
       setIsSuperAdmin(true);
       setAllowedModes([...ALL_MODES]);
       setActiveMode('admin');
       setOnboarded(true);
       setTab('admin');
-      notify('Signed in as Super Admin — you can preview and control all views.');
+      notify('Signed in as Super Admin (ramakant1352@gmail.com · 9654946353).');
       await loadAdminPanel(ADMIN_DEMO_ID);
       return;
     }
@@ -786,7 +786,7 @@ export default function App() {
                   onClick={() => signIn('super_admin')}
                   className="mt-2 flex min-h-[42px] w-full items-center justify-center gap-2 rounded-2xl border border-gold/30 bg-obsidian px-4 text-xs font-medium text-gold hover:bg-elevated"
                 >
-                  <Crown className="h-4 w-4" /> Sign in as Super Admin (View &amp; Manage All Modes)
+                  <Crown className="h-4 w-4" /> Super Admin Sign In (ramakant1352@gmail.com)
                 </button>
               </div>
             ) : !onboarded ? (

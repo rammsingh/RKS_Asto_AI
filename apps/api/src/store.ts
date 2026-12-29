@@ -35,11 +35,15 @@ export interface TierEntitlement {
   voiceProviderRule: 'none' | 'sarvam_in_eleven_gl' | 'hybrid_65_35' | 'sarvam_only';
 }
 
+export const SUPER_ADMIN_EMAILS = ['ramakant1352@gmail.com', 'director@rksglobal.co.in'];
+export const SUPER_ADMIN_PHONES = ['9654946353'];
+
 export interface UserRecord {
   id: string;
   googleUid?: string;
   appleSub?: string;
   email: string;
+  phone?: string;
   fullName: string;
   role: Role;
   tierCode: TierCode;
@@ -246,8 +250,9 @@ export class AppStore {
       this.users.set(adminId, {
         id: adminId,
         googleUid: 'dev-google-admin',
-        email: 'director@rksglobal.co.in',
-        fullName: 'RKS Super Admin',
+        email: 'ramakant1352@gmail.com',
+        phone: '9654946353',
+        fullName: 'Ramakant Singh (Super Admin)',
         role: 'super_admin',
         tierCode: 'private_circle',
         countryCode: 'IN',

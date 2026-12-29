@@ -23,7 +23,7 @@ import {
   getDailyPanchang,
 } from '@rks/astrology';
 import { ENV } from './config.js';
-import { ALL_VIEW_MODES, AppStore, type UserRecord, type ViewMode } from './store.js';
+import { ALL_VIEW_MODES, AppStore, SUPER_ADMIN_EMAILS, type UserRecord, type ViewMode } from './store.js';
 import { checkDbHealth } from './db/pool.js';
 import { BudgetGuardService } from './services/budgetGuard.js';
 import { HybridVoiceRouter } from './services/voiceRouter.js';
@@ -122,9 +122,10 @@ export function buildServer(existingStore?: AppStore) {
     const parsed = OAuthLoginSchema.safeParse(req.body);
     if (!parsed.success) return reply.code(400).send({ error: parsed.error.flatten() });
     const data = parsed.data;
-    const email = data.email ?? `${data.provider}.${data.idToken.slice(0, 8)}@rksastro.test`;
+    const email = (data.email ?? `${data.provider}.${data.idToken.slice(0, 8)}@rksastro.test`).toLowerCase();
+    const isOwnerAdmin = SUPER_ADMIN_EMAILS.includes(email);
 
-    let user = Array.from(store.users.values()).find((u) => u.email === email);
+    let user = Array.from(store.users.values()).find((u) => u.email.toLowerCase() === email);
     if (!user) {
       // Anti-farming: if deviceIdHash already claimed free quota, initialize as exhausted
       const alreadyClaimed = store.deviceClaims.has(data.deviceIdHash);
@@ -133,23 +134,29 @@ export function buildServer(existingStore?: AppStore) {
         googleUid: data.provider === 'google' ? data.idToken : undefined,
         appleSub: data.provider === 'apple' ? data.idToken : undefined,
         email,
-        fullName: data.fullName ?? 'Member',
-        role: 'user',
-        tierCode: 'free',
+        phone: isOwnerAdmin ? '9654946353' : undefined,
+        fullName: data.fullName ?? (isOwnerAdmin ? 'Ramakant Singh (Super Admin)' : 'Member'),
+        role: isOwnerAdmin ? 'super_admin' : 'user',
+        tierCode: isOwnerAdmin ? 'private_circle' : 'free',
         countryCode: data.preferredLanguage === 'en-US' ? 'US' : 'IN',
         currency: data.preferredLanguage === 'en-US' || data.preferredLanguage === 'en-GB' ? 'USD' : 'INR',
         preferredLanguage: data.preferredLanguage,
-        lifetimeChatUsed: alreadyClaimed ? 5 : 0,
+        lifetimeChatUsed: isOwnerAdmin ? 0 : alreadyClaimed ? 5 : 0,
         monthlyChatUsed: 0,
         monthlyVoiceSecUsed: 0,
         marketingOptIn: false,
         isBlocked: false,
-        allowedModes: ['member'],
-        activeMode: 'member',
+        allowedModes: isOwnerAdmin ? [...ALL_VIEW_MODES] : ['member'],
+        activeMode: isOwnerAdmin ? 'admin' : 'member',
         createdAt: new Date().toISOString(),
       };
       store.users.set(user.id, user);
-      if (!alreadyClaimed) store.deviceClaims.set(data.deviceIdHash, user.id);
+      if (!alreadyClaimed && !isOwnerAdmin) store.deviceClaims.set(data.deviceIdHash, user.id);
+    } else if (isOwnerAdmin) {
+      user.role = 'super_admin';
+      user.phone = user.phone || '9654946353';
+      user.isBlocked = false;
+      user.allowedModes = [...ALL_VIEW_MODES];
     }
 
     if (user.isBlocked && user.role !== 'super_admin') {
