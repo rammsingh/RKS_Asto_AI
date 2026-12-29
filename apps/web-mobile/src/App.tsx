@@ -115,47 +115,50 @@ const LANGUAGES = [
 const PLANS = [
   {
     code: 'free',
+    badge: 'FREE FOREVER',
     name: 'Free Start',
     inr: '₹0',
     usd: '$0',
-    desc: 'Start immediately with daily tools & AI chat',
+    desc: 'Your free daily Vedic guide & AI text chat',
     features: [
       'Free instant Kundli (Lagna, Rashi & D9)',
-      'Today’s Panchang & Rahu Kaal guide',
-      'Daily, Weekly, Monthly & 2027 Rashifal',
-      '2027 Indian Calendar & Festivals',
-      'Multiple AI text chat questions (fair-use)',
-      'Lal Kitab, Upay & Numerology tools',
-      '1 saved Family Circle profile',
+      'Free Today’s Panchang & Rahu Kaal',
+      'Free Daily, Weekly, Monthly & 2027 Rashifal',
+      'Free 2027 Indian Calendar & Festivals',
+      'Free AI text chat questions (fair-use)',
+      'Free Lal Kitab, Upay & Numerology tools',
+      'Free Family Circle starter profile',
     ],
   },
   {
     code: 'starter',
+    badge: '',
     name: 'Starter Voice Plan',
     inr: '₹199/mo',
     usd: '$4.99/mo',
     desc: 'Step into 1-to-1 AI Voice calling',
     features: [
-      'Everything included in Free Start',
+      'Everything FREE in Free Start',
       '1-to-1 AI Voice calling in all languages',
       'Hindi, English, Tamil, Telugu & 13 more',
-      'Priority AI text chat responses',
+      'Unlimited fair-use AI text chat priority',
       '3 saved Family Circle profiles',
-      'Kundli Matching harmony preview',
+      'Free Kundli Matching harmony preview',
       'Cancel anytime with no hidden fees',
     ],
   },
   {
     code: 'pro',
+    badge: 'MOST POPULAR',
     name: 'Pro Voice Plan',
     inr: '₹699/mo',
     usd: '$19.99/mo',
-    desc: 'Our most complete daily voice & family plan',
+    desc: 'Complete unlimited-feel voice & family plan',
     features: [
       'Everything included in Starter Voice',
       'Extended 1-to-1 AI Voice calling monthly',
       'All 4 AI guides (Aarav, Dev, Saathi, Meera)',
-      'Up to 25 saved Family Circle profiles',
+      'Unlimited-feel access to 25 Family profiles',
       'Full 2027 yearly guidance & reminders',
       'Bookmark favorite human experts',
       'Private, encrypted birth profile vault',
@@ -163,17 +166,18 @@ const PLANS = [
   },
   {
     code: 'session_1to1',
-    name: '1-to-1 Human Expert',
+    badge: 'PREMIUM',
+    name: 'Premium 1-to-1 Human Expert',
     inr: '₹5,000',
     usd: '$120',
-    desc: 'Private live session with a verified astrologer',
+    desc: 'Premium private live session with a senior verified astrologer',
     features: [
-      '45–60 min live 1-to-1 voice consultation',
-      'Verified, background-checked human expert',
+      'Premium 45–60 min live 1-to-1 voice call',
+      'Unlimited chart questions during session',
+      'Unlimited family charts reviewed on call',
+      'Verified senior certified human astrologer',
       'Speak in your preferred regional language',
-      'Personalized birth chart & Dasha walkthrough',
-      'Career, marriage & family clarity focus',
-      'Private non-recorded session guarantee',
+      'Premium private non-recorded guarantee',
       'Transparent one-time fee & GST invoice',
     ],
   },
@@ -1340,16 +1344,29 @@ export default function App() {
             <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
               {PLANS.map((p) => {
                 const isPopular = p.code === 'pro';
+                const isPremium = p.code === 'session_1to1';
                 return (
                   <div
                     key={p.code}
                     className={`relative flex flex-col justify-between rounded-2xl border p-5 shadow-sm transition hover:border-gold ${
-                      isPopular ? 'border-gold bg-elevated ring-2 ring-gold/20' : 'border-gold/20 bg-slatecard'
+                      isPopular
+                        ? 'border-gold bg-elevated ring-2 ring-gold/20'
+                        : isPremium
+                        ? 'border-amber-500 bg-amber-50/40 ring-1 ring-amber-400/30'
+                        : 'border-gold/20 bg-slatecard'
                     }`}
                   >
-                    {isPopular && (
-                      <span className="absolute -top-2.5 right-4 rounded-full bg-gold px-2.5 py-0.5 text-[10px] font-bold text-white shadow-sm">
-                        Most Popular
+                    {p.badge && (
+                      <span
+                        className={`absolute -top-2.5 right-4 rounded-full px-2.5 py-0.5 text-[10px] font-bold shadow-sm ${
+                          isPremium
+                            ? 'bg-gradient-to-r from-amber-600 to-gold text-white'
+                            : isPopular
+                            ? 'bg-gold text-white'
+                            : 'bg-emerald-600 text-white'
+                        }`}
+                      >
+                        {p.badge}
                       </span>
                     )}
                     <div>
