@@ -20,6 +20,7 @@ import {
   CreditCard,
   CalendarDays,
   Bookmark,
+  Volume2,
 } from 'lucide-react';
 import { VedicHub, type HubSection } from './components/VedicHub';
 import { PlaceAutocomplete } from './components/PlaceAutocomplete';
@@ -37,6 +38,15 @@ interface ChatMsg {
   sender: 'user' | 'assistant' | 'system';
   text: string;
   helplines?: Array<{ service: string; region: string; number: string; hours: string }>;
+  chartSummary?: {
+    profileName?: string;
+    dob?: string;
+    ascendantSign: string;
+    moonSign: string;
+    moonNakshatra: string;
+    currentDasha?: string;
+  };
+  languageDetected?: 'hi' | 'hinglish' | 'en';
 }
 
 interface ScholarItem {
@@ -704,6 +714,8 @@ export default function App() {
         helplines?: Array<{ service: string; region: string; number: string; hours: string }>;
         remainingMessages?: number;
         responseMode?: 'live' | 'offline_demo' | 'offline_fallback';
+        chartSummary?: ChatMsg['chartSummary'];
+        languageDetected?: ChatMsg['languageDetected'];
       } | null = null;
 
       while (true) {
@@ -720,8 +732,21 @@ export default function App() {
           const eventName = eventLine ? eventLine.slice(7).trim() : 'message';
           try {
             const parsed = JSON.parse(dataLine.slice(6));
-            if (eventName === 'meta' && parsed.responseMode) {
-              setChatResponseMode(parsed.responseMode);
+            if (eventName === 'meta') {
+              if (parsed.responseMode) setChatResponseMode(parsed.responseMode);
+              if (parsed.chartSummary || parsed.languageDetected) {
+                setMessages((m) =>
+                  m.map((msg) =>
+                    msg.id === tempId
+                      ? {
+                          ...msg,
+                          chartSummary: parsed.chartSummary || msg.chartSummary,
+                          languageDetected: parsed.languageDetected || msg.languageDetected,
+                        }
+                      : msg,
+                  ),
+                );
+              }
             } else if (eventName === 'chunk' && typeof parsed.text === 'string') {
               assembled += parsed.text;
               setMessages((m) => m.map((msg) => (msg.id === tempId ? { ...msg, text: assembled } : msg)));
@@ -748,6 +773,8 @@ export default function App() {
                   sender: finalData!.sender || 'assistant',
                   text: finalData!.text || assembled,
                   helplines: finalData!.helplines,
+                  chartSummary: finalData!.chartSummary || msg.chartSummary,
+                  languageDetected: finalData!.languageDetected || msg.languageDetected,
                 }
               : msg,
           ),
@@ -1459,15 +1486,40 @@ export default function App() {
                   <div className="mt-4 space-y-3 rounded-2xl border border-gold/15 bg-elevated p-5 text-sm">
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <div className="font-bold text-gold">{active.en} ({active.hi}) — {prefix}</div>
-                      <button
-                        onClick={() => {
-                          setInput(`Share ${isYearly ? '2027 yearly' : rashiPeriod} calm guidance for my ${active.en} Moon sign.`);
-                          setTab('chat');
-                        }}
-                        className="rounded-lg bg-gold px-3 py-1 text-[11px] font-semibold text-white hover:bg-gold-dark"
-                      >
-                        Ask AI About {active.en} →
-                      </button>
+                      <div className="flex flex-wrap items-center gap-2">
+                        <button
+                          onClick={async () => {
+                            const summary = isYearly ? y27.overview : active.tip;
+                            const shareText = `${active.en} (${active.hi}) — ${prefix}\n\n${summary}\n\nCareer: ${isYearly ? y27.career : active.career}\nFamily: ${isYearly ? y27.family : active.family}${!isYearly ? `\nLucky Number: ${active.num} · Color: ${active.color}` : ''}\n\nRead yours on RKS Astro`;
+                            if (navigator.share) {
+                              try {
+                                await navigator.share({ title: `${active.en} ${prefix} — RKS Astro`, text: shareText });
+                                return;
+                              } catch {
+                                // user cancelled or share unavailable
+                              }
+                            }
+                            try {
+                              await navigator.clipboard.writeText(shareText);
+                              notify('Rashifal story card copied — ready to share on WhatsApp!');
+                            } catch {
+                              notify('Could not copy story card automatically.');
+                            }
+                          }}
+                          className="rounded-lg border border-gold/30 bg-white px-3 py-1 text-[11px] font-semibold text-gold hover:bg-obsidian"
+                        >
+                          Share Card
+                        </button>
+                        <button
+                          onClick={() => {
+                            setInput(`Share ${isYearly ? '2027 yearly' : rashiPeriod} calm guidance for my ${active.en} Moon sign.`);
+                            setTab('chat');
+                          }}
+                          className="rounded-lg bg-gold px-3 py-1 text-[11px] font-semibold text-white hover:bg-gold-dark"
+                        >
+                          Ask AI About {active.en} →
+                        </button>
+                      </div>
                     </div>
                     <p className="text-xs leading-relaxed text-ivory">{isYearly ? y27.overview : active.tip}</p>
                     <div className="grid gap-2.5 sm:grid-cols-3">
@@ -2205,10 +2257,35 @@ export default function App() {
                           ))}
                         </div>
                       )}
+                      {m.sender === 'assistant' && m.chartSummary && (
+                        <div className="mt-2.5 flex flex-wrap items-center gap-1.5 text-[10px] font-medium text-amber-900">
+                          <span className="rounded-full border border-amber-200 bg-amber-50 px-2 py-0.5">
+                            Grounded in: {m.chartSummary.ascendantSign} Lagna · {m.chartSummary.moonSign} Moon · {m.chartSummary.moonNakshatra}
+                            {m.chartSummary.currentDasha ? ` · ${m.chartSummary.currentDasha} Dasha` : ''}
+                          </span>
+                        </div>
+                      )}
                       {m.sender === 'assistant' && (
-                        <button onClick={() => flagReply(m.id)} className="mt-2 inline-flex items-center gap-1 text-[11px] text-muted hover:text-gold">
-                          <Flag className="h-3 w-3" /> Report reply
-                        </button>
+                        <div className="mt-2 flex items-center gap-3">
+                          <button
+                            onClick={() => {
+                              if (typeof window === 'undefined' || !('speechSynthesis' in window)) {
+                                notify('Audio read-aloud is not supported in this browser.');
+                                return;
+                              }
+                              window.speechSynthesis.cancel();
+                              const utter = new SpeechSynthesisUtterance(m.text);
+                              utter.lang = m.languageDetected === 'hi' || m.languageDetected === 'hinglish' ? 'hi-IN' : 'en-IN';
+                              window.speechSynthesis.speak(utter);
+                            }}
+                            className="inline-flex items-center gap-1 text-[11px] text-muted hover:text-gold"
+                          >
+                            <Volume2 className="h-3 w-3" /> Listen
+                          </button>
+                          <button onClick={() => flagReply(m.id)} className="inline-flex items-center gap-1 text-[11px] text-muted hover:text-gold">
+                            <Flag className="h-3 w-3" /> Report reply
+                          </button>
+                        </div>
                       )}
                     </div>
                   ))}

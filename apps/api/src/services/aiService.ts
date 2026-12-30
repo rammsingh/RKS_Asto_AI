@@ -96,6 +96,7 @@ export function buildGeminiSystemPrompt(
 ): { systemPrompt: string; sharedPrefix: string; dynamicSuffix: string } {
   const personaName = context?.personaName || agent.displayName;
   const personaSpecialty = context?.personaSpecialty || agent.specialty;
+  // DPDP Privacy-by-Design: send ONLY computed astronomical placements to external LLM (omit raw name/DOB/TOB/place).
   const chartJsonb = chart
     ? {
         ascendantSign: chart.ascendantSign,
@@ -105,12 +106,6 @@ export function buildGeminiSystemPrompt(
         sunSign: chart.sunSign,
         ascendantDeg: Number(chart.ascendantDeg.toFixed(2)),
         currentDasha: chart.vimshottariDasha?.[0]?.lord ?? null,
-        birthProfile: {
-          name: context?.profileName || null,
-          dob: context?.dob || null,
-          tob: context?.tob || null,
-          birthPlace: context?.birthPlace || null,
-        },
       }
     : null;
 
@@ -416,11 +411,12 @@ export class AiChatService {
     const nameStr = context?.profileName && context.profileName !== 'Member' ? `${context.profileName}, ` : '';
     const dobNote = context?.dob ? ` (DOB: ${context.dob})` : '';
     const currentDasha = chart?.vimshottariDasha?.[0]?.lord;
+    const prashnaTag = p ? `${p.moonSign} Chandra, ${p.nakshatra}, ${p.paksha} Tithi ${p.tithiNumber}` : '';
     const tobNote =
       context?.isTimeUnknown || !context?.tob
         ? isHinglish || isHindi
-          ? ' (Note: Exact birth time save nahi hai, isliye Lagna aur Dasha approximate hain.)'
-          : ' (Note: Exact birth time is missing, so Lagna and Dasha timing are approximate.)'
+          ? ` (Prashna fallback: Exact birth time save nahi hai, isliye Lagna/Dasha approximate hain${prashnaTag ? `; abhi ke Prashna samay (${prashnaTag}) ko saath joda gaya hai` : ''}.)`
+          : ` (Prashna fallback: Exact birth time is missing, so Lagna/Dasha are approximate${prashnaTag ? `; current Prashna moment (${prashnaTag}) is included` : ''}.)`
         : '';
 
     const followUp = personaSpecialty.includes('vastu')

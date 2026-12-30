@@ -1,7 +1,7 @@
 # Active Context — RKS Astro & Clarity Platform (v3.1)
 
-**Last Updated:** 2026-12-29 (Final UI, Theme, Vedic Hub, Ad-Supported Chart Model & Full QA Pass)  
-**Current Phase:** Local Release Candidate Ready — All Modules Built, Verified & Documented (Local Commits Ready for Push)  
+**Last Updated:** 2026-12-30 (Pushed `9efa764` to `origin/main` + Performance & Doc Sync Pass)  
+**Current Phase:** UAT-Ready Build Pushed (`https://github.com/rammsingh/RKS_Asto_AI.git`, `main`)  
 **Product Model:** v3.1 — **Ad-Supported Free Charts + Fair-Use AI Text Chat · Paid 1-to-1 Voice AI Calling & Human Experts**  
 **Super Admin Identity:** `ramakant1352@gmail.com` · `9654946353`  
 **Brand Theme:** Auspicious Hindu **Light Yellow (`#FFFDF2` / `#FFF3C4`) & Kumkum Red (`#C62828` / `#9E1F1F`)** with 12-ray Radiant Vedic Sun (Surya) logo (`apps/web-mobile/public/rks-astro-logo.svg`, clickable → Home)
@@ -17,11 +17,20 @@
   - **Location Autocomplete (`PlaceAutocomplete.tsx`):** Live Google Maps Places API when `VITE_GOOGLE_MAPS_API_KEY` is set + instant zero-key fallback (seed cities/towns including `Koath, Rohtas, Bihar` + debounced OpenStreetMap Nominatim lookup).
   - **Pricing & Localization:** Auto location-based currency (`₹` India / `$` international), `FREE FOREVER`, `MOST POPULAR`, and `PREMIUM` badges, 7 clear checkmark bullets per card, Services & Guidance Categories directory, 17-locale registry (`od-IN` Sarvam mapping, `ur-IN` RTL).
 
-- **Actual QA Verification (2026-12-29, after AstroSage-Parity v3.1 Expansion):**
-  - **`pnpm.cmd typecheck`:** PASS (`4/4` workspace packages)
-  - **`pnpm.cmd test`:** **32 / 32 PASS** (`7` shared + `11` astrology incl. 8 new v3.1 utility tests + `14` API integration / Red-Team / evals)
-  - **`pnpm.cmd build`:** PASS (`4/4` workspace packages; `web-mobile` `dist/assets/index-C631L4xK.js` `396.65 kB` / `113.24 kB` gzip)
+- **Actual QA Verification (2026-12-30 — Commit `9efa764` + Performance Pass):**
+  - **`pnpm.cmd i18n:check`:** PASS (`17` locales registered; `od-IN` mapped, `ur-IN` RTL)
+  - **`pnpm.cmd lint` & `typecheck`:** PASS (`4/4` workspace packages, `0` errors)
+  - **`pnpm.cmd test`:** **41 / 41 PASS** (`7` shared + `11` astrology + `23` API: `api.test.ts` `7`, `modules_unit.test.ts` `8`, `redteam/compliance.test.ts` `5`, `evals/v3_ops_and_evals.test.ts` `3`)
+  - **`pnpm.cmd eval:ai`:** **8 / 8 PASS** · **`pnpm.cmd preflight:prod`:** **6 / 6 PASS**
+  - **`node infra/load/smoke.mjs`:** `p50=0.14ms | p95=0.52ms | p99=0.95ms` (200 runs)
   - **Prohibited imports sweep (`swisseph`):** **0 matches**
+- **2026-12-30 UAT & Reconciliation Upgrades (`9efa764`):**
+  - **Multi-Turn SSE Chat (`POST /api/chat/stream`):** Sends `activeProfileId`, `birthProfile` (`DOB`, `TOB`, `lat`/`lon`/`tz`), `personaId`/`personaSpecialty`, `languageMode`, and last 10 `conversationHistory` turns; computes deterministic `chart_jsonb` + Chandra Gochar; preserves `SHARED_GEMINI_SYSTEM_PREFIX` caching; zero canned fallback; `Chart Engine Mode` badge.
+  - **1-to-1 Voice AI Call UAT Widget:** Live `Call AI (Voice)` button + language selector (`Sarvam` IN / `ElevenAgents` Burst OFF) + `3s Drop (₹0)`, `30s`, and `60s` pulse billing controls.
+  - **Razorpay Callback Verification:** `GET /api/payments/razorpay/callback` with HMAC-SHA256 verification, automatic tier unlock (`starter`/`pro`), and UI status banner.
+  - **6 Matrix Items Closed (Code Complete):** `f5` (`storeWebhooks.ts`), `v3` (grievance officer metadata), `h4` (scholar feedback `<3.8` auto-pause), `o3` (`observability.ts` PII scrub, `sendDefaultPii: false`), `o6` (`backup_restore_drill.sh`), `l3` (`supportAdapter.ts` Zoho Desk Free adapter).
+  - **SEO & GEO:** `index.html` JSON-LD, `robots.txt` (AI crawlers allowed), `sitemap.xml` (28 URLs), `llms.txt`, and dynamic `seoManager.ts`.
+  - **Performance Pass:** 60s TTL cache on `getDailyPanchang` + Vite `manualChunks` (`react-vendor`, `lucide-icons`).
 - **AstroSage-Parity Deterministic Utilities Added (`packages/astrology/src/utilities.ts` + `AdvancedChartLab.tsx`):**
   - Interactive North/South chart toggle, Ayanamsha selector (`Lahiri`, `Raman`, `KP`), click-any-house Lagna rotation, Degree & Nakshatra/Pada overlay.
   - All 16 Shodashvarga divisional charts (`D1`–`D60`), Bhava Chalit, Sarva Ashtakvarga (`337` canonical pts), calm Sade Sati & Mangal factual timeline.

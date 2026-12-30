@@ -135,7 +135,16 @@ export function buildServer(existingStore?: AppStore) {
     };
   });
 
-  app.get('/api/panchang/today', async () => getDailyPanchang(new Date()));
+  let panchangCache: { ts: number; data: ReturnType<typeof getDailyPanchang> } | null = null;
+  function getCachedTodayPanchang() {
+    const now = Date.now();
+    if (!panchangCache || now - panchangCache.ts > 60_000) {
+      panchangCache = { ts: now, data: getDailyPanchang(new Date()) };
+    }
+    return panchangCache.data;
+  }
+
+  app.get('/api/panchang/today', async () => getCachedTodayPanchang());
 
   // Matrix item `f5`: Google Play RTDN & Apple App Store Server Notifications V2
   app.post('/api/webhooks/play-rtdn', async (req) => {
@@ -810,7 +819,7 @@ export function buildServer(existingStore?: AppStore) {
       }
     }
 
-    const todayPanchang = getDailyPanchang(new Date());
+    const todayPanchang = getCachedTodayPanchang();
     return ai.generateReply(
       user,
       agent,

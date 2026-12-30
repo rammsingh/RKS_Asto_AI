@@ -104,8 +104,12 @@ describe('Module-by-Module Unit Tests', () => {
         '2026-12-30',
       );
       expect(built.systemPrompt.startsWith(SHARED_GEMINI_SYSTEM_PREFIX)).toBe(true);
-      expect(built.dynamicSuffix).toContain('1983-03-01');
-      expect(built.dynamicSuffix).toContain('Asia/Kolkata'.replace('Asia/Kolkata', 'IST'));
+      // DPDP Privacy-by-Design: raw name & DOB must NOT be sent to external LLM; computed chart placements must be present
+      expect(built.dynamicSuffix).not.toContain('1983-03-01');
+      expect(built.dynamicSuffix).not.toContain('Ramakant');
+      expect(built.dynamicSuffix).toContain(chart.moonSign);
+      expect(built.dynamicSuffix).toContain(chart.ascendantSign);
+      expect(built.dynamicSuffix).toContain('IST');
     });
   });
 

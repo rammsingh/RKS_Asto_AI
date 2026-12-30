@@ -528,9 +528,43 @@ export function VedicHub({
       {/* 4. 2027 CALENDAR & 5. FESTIVALS */}
       {(section === 'calendar' || section === 'festivals') && (
         <div className="space-y-5">
-          <div className="rounded-3xl bg-gradient-to-br from-[#C62828] to-[#9E1F1F] p-6 text-white shadow-sm">
-            <h1 className="text-2xl font-bold">{section === 'festivals' ? 'Major Indian Festivals — 2027' : 'Festivals, Vrats & Lunar Dates — 2027'}</h1>
-            <p className="mt-1 max-w-2xl text-xs text-white/90 sm:text-sm">Browse dates across all 12 months. Tap &ldquo;Ask AI&rdquo; on any occasion for calm traditions and meaning.</p>
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded-3xl bg-gradient-to-br from-[#C62828] to-[#9E1F1F] p-6 text-white shadow-sm">
+            <div>
+              <h1 className="text-2xl font-bold">{section === 'festivals' ? 'Major Indian Festivals — 2027' : 'Festivals, Vrats & Lunar Dates — 2027'}</h1>
+              <p className="mt-1 max-w-2xl text-xs text-white/90 sm:text-sm">Browse dates across all 12 months. Tap &ldquo;Ask AI&rdquo; on any occasion for calm traditions and meaning.</p>
+            </div>
+            <button
+              onClick={() => {
+                const lines = [
+                  'BEGIN:VCALENDAR',
+                  'VERSION:2.0',
+                  'PRODID:-//RKS Astro//2027 Indian Calendar//EN',
+                  'CALSCALE:GREGORIAN',
+                  ...filteredEvents.flatMap((ev) => {
+                    const ymd = ev.date.replace(/-/g, '');
+                    return [
+                      'BEGIN:VEVENT',
+                      `UID:${ymd}-${ev.title.replace(/[^a-z0-9]/gi, '').toLowerCase()}@rksastro.ai`,
+                      `DTSTART;VALUE=DATE:${ymd}`,
+                      `SUMMARY:${ev.title} (${ev.hindi})`,
+                      `DESCRIPTION:${ev.note.replace(/\n/g, ' ')} — RKS Astro`,
+                      'END:VEVENT',
+                    ];
+                  }),
+                  'END:VCALENDAR',
+                ];
+                const blob = new Blob([lines.join('\r\n')], { type: 'text/calendar;charset=utf-8' });
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = 'rks-astro-2027-calendar.ics';
+                a.click();
+                URL.revokeObjectURL(url);
+              }}
+              className="rounded-xl border border-white/40 bg-white/15 px-3.5 py-2 text-xs font-semibold text-white hover:bg-white hover:text-[#9E1F1F]"
+            >
+              Export .ics ({filteredEvents.length})
+            </button>
           </div>
           <div className="space-y-3 rounded-2xl border border-gold/20 bg-slatecard p-4 shadow-sm">
             {section === 'calendar' && (
