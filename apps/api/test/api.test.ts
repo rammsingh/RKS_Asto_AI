@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { buildServer } from '../src/server.js';
+import { buildGeminiSystemPrompt, SHARED_GEMINI_SYSTEM_PREFIX } from '../src/services/aiService.js';
+import { calculateVedicChart } from '@rks/astrology';
 
 describe('RKS Astro v3.0 API integration', () => {
   it('enforces Stage 0 5-question cap and anti-farming device binding', async () => {
@@ -237,5 +239,107 @@ describe('RKS Astro v3.0 API integration', () => {
       headers: { 'x-user-id': user.id },
     });
     expect(allowedCheck.statusCode).toBe(200);
+  });
+
+  it('streams grounded, persona-aware responses on POST /api/chat/stream with DOB profile (never canned boilerplate)', async () => {
+    const { app, store } = buildServer();
+    const { user } = (await app.inject({
+      method: 'POST',
+      url: '/api/auth/oauth',
+      payload: { provider: 'google', idToken: 'stream_reg_1', deviceIdHash: 'devhash_stream_01', preferredLanguage: 'en-IN' },
+    })).json();
+
+    const birthProfile = {
+      name: 'Ramakant',
+      dob: '1995-05-15',
+      tob: '09:30',
+      birthPlace: 'Koath, Bihar',
+      latitude: 25.3167,
+      longitude: 84.2667,
+      ianaTimezone: 'Asia/Kolkata',
+    };
+
+    const parseDoneEvent = (raw: string) => {
+      const doneBlock = raw.split('\n\n').find((b) => b.startsWith('event: done'));
+      expect(doneBlock).toBeTruthy();
+      const dataLine = doneBlock!.split('\n').find((l) => l.startsWith('data: '));
+      return JSON.parse(dataLine!.slice(6));
+    };
+
+    const resVastu = await app.inject({
+      method: 'POST',
+      url: '/api/chat/stream',
+      headers: { 'x-user-id': user.id, Accept: 'text/event-stream' },
+      payload: {
+        personaId: 'vastu-meera',
+        personaName: 'Meera Kulkarni',
+        personaSpecialty: 'Vastu — Home Harmony & Directions',
+        birthProfile,
+        language: 'en-IN',
+        message: 'Mere ghar ke kamre ke liye kya simple vastu tip hai?',
+      },
+    });
+    expect(resVastu.statusCode).toBe(200);
+    expect(resVastu.headers['content-type']).toContain('text/event-stream');
+    const doneVastu = parseDoneEvent(resVastu.body);
+
+    const resDaily = await app.inject({
+      method: 'POST',
+      url: '/api/chat/stream',
+      headers: { 'x-user-id': user.id, Accept: 'text/event-stream' },
+      payload: {
+        personaId: 'vedic-guru-aarav',
+        personaName: 'Acharya Devrat',
+        personaSpecialty: 'Vedic — Birth Chart & Life Timing',
+        birthProfile,
+        language: 'en-IN',
+        message: 'aaj ka mera din kaisa rahega',
+      },
+    });
+    expect(resDaily.statusCode).toBe(200);
+    const doneDaily = parseDoneEvent(resDaily.body);
+
+    // Neither response may be the generic canned fallback
+    expect(doneVastu.text).not.toContain('Thank you for sharing your question.');
+    expect(doneDaily.text).not.toContain('Thank you for sharing your question.');
+
+    // Both must be grounded in the DOB profile and computed chart
+    for (const d of [doneVastu, doneDaily]) {
+      expect(d.text).toContain('Ramakant');
+      expect(d.text).toContain('1995-05-15');
+      expect(d.text).toContain(d.chartSummary.ascendantSign);
+      expect(d.text).toContain(d.chartSummary.moonSign);
+      expect(d.languageDetected).toBe('hinglish');
+      expect(d.systemPromptMeta.sharedPrefixCached).toBe(true);
+    }
+
+    // Two different personas/prompts must produce distinct, persona-aware responses
+    expect(doneVastu.text).not.toBe(doneDaily.text);
+    expect(doneVastu.text).toContain('Meera Kulkarni');
+    expect(doneVastu.text.toLowerCase()).toContain('vastu');
+    expect(doneDaily.text).toContain('Acharya Devrat');
+    expect(doneDaily.text.toLowerCase()).toContain('house');
+
+    // Verify Gemini 3.5 Flash-Lite prompt builder preserves shared cacheable prefix + injects chart_jsonb & IST date
+    const sampleChart = calculateVedicChart({
+      dob: '1995-05-15',
+      tob: '09:30',
+      latitude: 25.3167,
+      longitude: 84.2667,
+      ianaTimezone: 'Asia/Kolkata',
+    });
+    const agent = store.agents.get('vastu-meera')!;
+    const built = buildGeminiSystemPrompt(
+      agent,
+      sampleChart,
+      { profileName: 'Ramakant', dob: '1995-05-15', personaName: 'Meera Kulkarni', personaSpecialty: 'Vastu' },
+      'hinglish',
+      '2026-12-30',
+    );
+    expect(built.systemPrompt.startsWith(SHARED_GEMINI_SYSTEM_PREFIX)).toBe(true);
+    expect(built.dynamicSuffix).toContain('Date (IST): 2026-12-30');
+    expect(built.dynamicSuffix).toContain('Meera Kulkarni');
+    expect(built.dynamicSuffix).toContain('chart_jsonb');
+    expect(built.dynamicSuffix).toContain(sampleChart.moonSign);
   });
 });

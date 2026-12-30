@@ -25,6 +25,7 @@ import { VedicHub, type HubSection } from './components/VedicHub';
 import { PlaceAutocomplete } from './components/PlaceAutocomplete';
 import { AdSlot } from './components/AdSlot';
 import { PersonaAvatar } from './components/PersonaAvatar';
+import { applySeoMeta } from './lib/seoManager';
 import { RASHIFAL_2027 } from './data/vedicHubData';
 import { AI_ASTROLOGERS, AI_DISCIPLINES, AI_LANGUAGES } from './data/aiAstrologers';
 
@@ -299,8 +300,27 @@ export default function App() {
   });
   const [input, setInput] = useState('');
   const [messages, setMessages] = useState<ChatMsg[]>([]);
+  const [chatResponseMode, setChatResponseMode] = useState<'live' | 'offline_demo' | 'offline_fallback' | null>(null);
   const [remaining, setRemaining] = useState<number>(5);
   const [showUpgradeModal, setShowUpgradeModal] = useState(false);
+  const [voiceSession, setVoiceSession] = useState<{
+    sessionId: string;
+    provider: 'sarvam' | 'elevenlabs';
+    maxAllowedSec: number;
+    language: string;
+    burstEnabled: boolean;
+  } | null>(null);
+  const [voiceElapsedSec, setVoiceElapsedSec] = useState(0);
+  const [voiceLanguage, setVoiceLanguage] = useState<'hi-IN' | 'en-US' | 'en-GB'>('hi-IN');
+  const [voiceSummary, setVoiceSummary] = useState<string | null>(null);
+  const [paymentModal, setPaymentModal] = useState<{
+    open: boolean;
+    loading: boolean;
+    planName: string;
+    amountLabel: string;
+    status: 'loading' | 'mock' | 'error';
+    message: string;
+  } | null>(null);
 
   // Family vault state
   const [vaultProfiles, setVaultProfiles] = useState<VaultItem[]>([]);
@@ -330,6 +350,28 @@ export default function App() {
   } | null>(null);
 
   useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const payment = params.get('payment');
+    const plan = params.get('plan');
+    if (payment === 'success') {
+      notify(`Payment successful for ${plan || 'your plan'}! 1-to-1 AI Voice calling is now unlocked.`);
+      window.history.replaceState({}, '', window.location.pathname);
+    } else if (payment === 'cancelled') {
+      notify('Payment was cancelled. You can retry anytime from Pricing.');
+      window.history.replaceState({}, '', window.location.pathname);
+    } else if (payment === 'error') {
+      notify('Could not verify payment signature. Please contact support if deducted.');
+      window.history.replaceState({}, '', window.location.pathname);
+    }
+  }, []);
+
+  useEffect(() => {
+    if (!voiceSession) return;
+    const t = window.setInterval(() => setVoiceElapsedSec((s) => s + 1), 1000);
+    return () => window.clearInterval(t);
+  }, [voiceSession]);
+
+  useEffect(() => {
     fetch('/api/config/public')
       .then((r) => (r.ok ? r.json() : null))
       .then((cfg) => {
@@ -349,6 +391,10 @@ export default function App() {
       .then((d) => d?.scholars && setScholars(d.scholars))
       .catch(() => undefined);
   }, []);
+
+  useEffect(() => {
+    applySeoMeta(tab, hubSection);
+  }, [tab, hubSection]);
 
   function notify(msg: string) {
     setToast(msg);
@@ -545,20 +591,181 @@ export default function App() {
     const text = input.trim();
     setInput('');
     setMessages((m) => [...m, { id: crypto.randomUUID(), sender: 'user', text }]);
-    const res = await fetch('/api/chat', {
+
+    const activeVaultProfile =
+      vaultProfiles.find((p) => p.relationTag === 'self') || vaultProfiles[0] || null;
+    const activeProfileId = activeVaultProfile?.id || undefined;
+
+    let savedProf: {
+      name?: string;
+      dob?: string;
+      tob?: string;
+      birthPlace?: string;
+      latitude?: number;
+      longitude?: number;
+      ianaTimezone?: string;
+    } | null = null;
+    try {
+      const raw = localStorage.getItem('rks_default_profile');
+      if (raw) savedProf = JSON.parse(raw);
+    } catch {
+      savedProf = null;
+    }
+
+    const birthDob = regDob || activeVaultProfile?.dob || savedProf?.dob || '';
+    const birthProfile = birthDob
+      ? {
+          name: regName.trim() || activeVaultProfile?.profileName || savedProf?.name || userName || undefined,
+          dob: birthDob,
+          tob: regTob || savedProf?.tob || '09:30',
+          birthPlace: regPlace.trim() || activeVaultProfile?.birthPlace || savedProf?.birthPlace || undefined,
+          latitude: savedProf?.latitude ?? 28.6139,
+          longitude: savedProf?.longitude ?? 77.209,
+          ianaTimezone: savedProf?.ianaTimezone ?? 'Asia/Kolkata',
+        }
+      : undefined;
+
+    const detectedLanguage = /[\u0900-\u097F]/.test(text)
+      ? 'hi-IN'
+      : /\b(aaj|mera|meri|mere|din|kaisa|kaisi|kab|hogi|hoga|rahega|rahegi|kya|karu|chahiye|shadi|shaadi|naukri|paisa|parivar|ghar|kamra|disha|vastu|upay|mann|kal|batao|mujhe|apna|apni|padhai|rishta)\b/i.test(
+          text,
+        )
+      ? 'hinglish'
+      : lang;
+
+    const languageMode =
+      detectedLanguage === 'hi-IN' ||
+      detectedLanguage === 'hinglish' ||
+      detectedLanguage === 'en-IN' ||
+      detectedLanguage === 'en-US' ||
+      detectedLanguage === 'en-GB'
+        ? detectedLanguage
+        : 'en-IN';
+
+    const conversationHistory = messages
+      .filter((m) => (m.sender === 'user' || m.sender === 'assistant') && m.text.trim().length > 0)
+      .slice(-10)
+      .map((m) => ({
+        role: m.sender === 'user' ? ('user' as const) : ('assistant' as const),
+        text: m.text.slice(0, 1200),
+      }));
+
+    const selectedPersona = AI_ASTROLOGERS.find((p) => p.slug === agentSlug);
+    const payload = {
+      agentSlug,
+      personaId: agentSlug,
+      personaName: selectedPersona?.name,
+      personaSpecialty: selectedPersona ? `${selectedPersona.discipline} — ${selectedPersona.specialty}` : undefined,
+      activeProfileId,
+      kundliId: activeProfileId,
+      message: text,
+      language: detectedLanguage,
+      languageMode,
+      conversationHistory,
+      birthProfile,
+    };
+
+    const res = await fetch('/api/chat/stream', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json', 'x-user-id': userId },
-      body: JSON.stringify({ agentSlug, message: text, language: lang }),
+      headers: {
+        'Content-Type': 'application/json',
+        Accept: 'text/event-stream',
+        'x-user-id': userId,
+      },
+      body: JSON.stringify(payload),
     });
-    const data = await res.json();
+
     if (!res.ok) {
+      let errMsg = 'Could not send message.';
+      try {
+        const errData = await res.json();
+        errMsg = errData.error || errMsg;
+      } catch {
+        // ignore non-json error body
+      }
       if (res.status === 402 || res.status === 429) setShowUpgradeModal(true);
-      notify(data.error || 'Could not send message.');
+      notify(errMsg);
       return;
     }
+
+    const tempId = crypto.randomUUID();
+    setMessages((m) => [...m, { id: tempId, sender: 'assistant', text: '' }]);
+
+    const contentType = res.headers.get('content-type') || '';
+    if (contentType.includes('text/event-stream') && res.body) {
+      const reader = res.body.getReader();
+      const decoder = new TextDecoder();
+      let buffer = '';
+      let assembled = '';
+      let finalData: {
+        messageId?: string;
+        sender?: 'assistant' | 'system';
+        text?: string;
+        helplines?: Array<{ service: string; region: string; number: string; hours: string }>;
+        remainingMessages?: number;
+        responseMode?: 'live' | 'offline_demo' | 'offline_fallback';
+      } | null = null;
+
+      while (true) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        buffer += decoder.decode(value, { stream: true });
+        const parts = buffer.split('\n\n');
+        buffer = parts.pop() ?? '';
+        for (const block of parts) {
+          const lines = block.split('\n');
+          const eventLine = lines.find((l) => l.startsWith('event: '));
+          const dataLine = lines.find((l) => l.startsWith('data: '));
+          if (!dataLine) continue;
+          const eventName = eventLine ? eventLine.slice(7).trim() : 'message';
+          try {
+            const parsed = JSON.parse(dataLine.slice(6));
+            if (eventName === 'meta' && parsed.responseMode) {
+              setChatResponseMode(parsed.responseMode);
+            } else if (eventName === 'chunk' && typeof parsed.text === 'string') {
+              assembled += parsed.text;
+              setMessages((m) => m.map((msg) => (msg.id === tempId ? { ...msg, text: assembled } : msg)));
+            } else if (eventName === 'done') {
+              finalData = parsed;
+              if (parsed.responseMode) setChatResponseMode(parsed.responseMode);
+            }
+          } catch {
+            // ignore malformed chunk
+          }
+        }
+      }
+
+      if (finalData) {
+        if (typeof finalData.remainingMessages === 'number') {
+          setRemaining(finalData.remainingMessages);
+          if (finalData.remainingMessages === 0) setShowUpgradeModal(true);
+        }
+        setMessages((m) =>
+          m.map((msg) =>
+            msg.id === tempId
+              ? {
+                  id: finalData!.messageId || tempId,
+                  sender: finalData!.sender || 'assistant',
+                  text: finalData!.text || assembled,
+                  helplines: finalData!.helplines,
+                }
+              : msg,
+          ),
+        );
+      }
+      return;
+    }
+
+    const data = await res.json();
     setRemaining(data.remainingMessages);
     if (data.remainingMessages === 0) setShowUpgradeModal(true);
-    setMessages((m) => [...m, { id: data.messageId, sender: data.sender, text: data.text, helplines: data.helplines }]);
+    setMessages((m) =>
+      m.map((msg) =>
+        msg.id === tempId
+          ? { id: data.messageId, sender: data.sender, text: data.text, helplines: data.helplines }
+          : msg,
+      ),
+    );
   }
 
   async function flagReply(messageId: string) {
@@ -569,6 +776,55 @@ export default function App() {
       body: JSON.stringify({ messageId, reasonCode: 'inaccurate_chart', notes: 'Flagged by user' }),
     });
     notify('Thanks for letting us know. Our team will review this reply.');
+  }
+
+  async function startVoiceCall() {
+    if (!userId) {
+      notify('Please sign in first to start a 1-to-1 AI Voice call.');
+      setTab('auth');
+      return;
+    }
+    setVoiceSummary(null);
+    const res = await fetch('/api/voice/session', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'x-user-id': userId },
+      body: JSON.stringify({ language: voiceLanguage }),
+    });
+    const data = await res.json();
+    if (!res.ok || !data.allowed) {
+      setVoiceSummary(data.reason || 'Voice calling requires a Starter or Pro Voice Plan.');
+      setShowUpgradeModal(true);
+      return;
+    }
+    setVoiceElapsedSec(0);
+    setVoiceSession({
+      sessionId: data.sessionId,
+      provider: data.provider,
+      maxAllowedSec: data.maxAllowedSec,
+      language: voiceLanguage,
+      burstEnabled: data.burstEnabled,
+    });
+  }
+
+  async function endVoiceCall(overrideSec?: number) {
+    if (!voiceSession || !userId) return;
+    const connectedSec = overrideSec ?? Math.max(1, voiceElapsedSec);
+    const res = await fetch('/api/voice/end', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'x-user-id': userId },
+      body: JSON.stringify({ sessionId: voiceSession.sessionId, connectedSec }),
+    });
+    const data = await res.json();
+    const providerLabel = voiceSession.provider === 'sarvam' ? 'Sarvam Voice' : 'ElevenAgents (Burst OFF)';
+    setVoiceSession(null);
+    if (res.ok) {
+      setVoiceSummary(
+        `Call ended (${providerLabel}) · Duration: ${data.connectedSec}s · Est. Cost: ₹${Number(data.estCostInr || 0).toFixed(2)}${data.connectedSec <= 5 ? ' (<5s drop = ₹0)' : ''}`,
+      );
+      notify(`Voice call completed (${data.connectedSec}s · ₹${Number(data.estCostInr || 0).toFixed(2)})`);
+    } else {
+      notify(data.error || 'Could not end voice session.');
+    }
   }
 
   async function bookSession(scholarId: string) {
@@ -1442,8 +1698,16 @@ export default function App() {
                           notify('Sign in quickly to continue to secure Razorpay checkout.');
                           return;
                         }
+                        const amountLabel = currency === 'INR' ? p.inr : p.usd;
+                        setPaymentModal({
+                          open: true,
+                          loading: true,
+                          planName: p.name,
+                          amountLabel,
+                          status: 'loading',
+                          message: `Connecting to Razorpay to create your secure payment link for ${p.name}...`,
+                        });
                         try {
-                          notify(`Creating secure payment link for ${p.name}...`);
                           const res = await fetch('/api/payments/razorpay/create-link', {
                             method: 'POST',
                             headers: { 'Content-Type': 'application/json' },
@@ -1459,12 +1723,35 @@ export default function App() {
                             return;
                           }
                           if (res.ok && data.mode === 'mock') {
-                            notify(data.message || 'Add RAZORPAY_KEY_ID & RAZORPAY_KEY_SECRET in .env to enable live checkout.');
+                            setPaymentModal({
+                              open: true,
+                              loading: false,
+                              planName: p.name,
+                              amountLabel,
+                              status: 'mock',
+                              message:
+                                data.message ||
+                                'Add RAZORPAY_KEY_ID and RAZORPAY_KEY_SECRET to your .env file and restart the API server to redirect to live Razorpay checkout.',
+                            });
                             return;
                           }
-                          notify(data.error || 'Could not start checkout. Please try again.');
+                          setPaymentModal({
+                            open: true,
+                            loading: false,
+                            planName: p.name,
+                            amountLabel,
+                            status: 'error',
+                            message: data.error || 'Could not create payment link. Please try again.',
+                          });
                         } catch {
-                          notify('Unable to reach payment server right now.');
+                          setPaymentModal({
+                            open: true,
+                            loading: false,
+                            planName: p.name,
+                            amountLabel,
+                            status: 'error',
+                            message: 'Unable to reach the API server on port 4000. Make sure pnpm.cmd dev is running.',
+                          });
                         }
                       }}
                       className={`mt-5 min-h-[42px] w-full rounded-xl text-xs font-semibold transition ${
@@ -1726,12 +2013,12 @@ export default function App() {
                         <p className="mt-1 text-[11px] leading-relaxed text-muted">{a.desc}</p>
                         <div className="mt-2 text-[11px] text-muted">{a.langs}</div>
                       </div>
-                      <div className="mt-3.5 flex items-center justify-between border-t border-gold/10 pt-3">
-                        <div className="flex items-center gap-1.5">
-                          <span className="rounded-full bg-elevated px-2 py-0.5 text-[10px] font-semibold text-gold">
+                      <div className="mt-3.5 flex items-center justify-between gap-2 border-t border-gold/10 pt-3">
+                        <div className="flex shrink-0 items-center gap-1">
+                          <span className="whitespace-nowrap rounded-full bg-elevated px-2 py-0.5 text-[10px] font-semibold text-gold">
                             AI Guide
                           </span>
-                          <span className="rounded-full bg-obsidian px-2 py-0.5 text-[10px] font-semibold text-emerald-700">
+                          <span className="whitespace-nowrap rounded-full bg-obsidian px-2 py-0.5 text-[10px] font-semibold text-emerald-700">
                             Free Chat
                           </span>
                         </div>
@@ -1740,7 +2027,7 @@ export default function App() {
                             setAgentSlug(a.slug);
                             document.getElementById('ai-chat-window')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
                           }}
-                          className={`rounded-xl px-3.5 py-1.5 text-xs font-semibold transition ${
+                          className={`shrink-0 whitespace-nowrap rounded-xl px-3 py-1.5 text-xs font-semibold transition ${
                             selected
                               ? 'bg-emerald-600 text-white'
                               : 'bg-gold text-white hover:bg-gold-dark'
@@ -1773,17 +2060,93 @@ export default function App() {
                   <div className="flex items-center gap-3">
                     <PersonaAvatar slug={activePersona.slug} name={activePersona.name} size="md" />
                     <div>
-                      <div className="text-sm font-bold text-ivory">Chatting with {activePersona.name}</div>
+                      <div className="flex flex-wrap items-center gap-2 text-sm font-bold text-ivory">
+                        <span>Chatting with {activePersona.name}</span>
+                        {chatResponseMode === 'offline_demo' && (
+                          <span className="rounded-full border border-amber-300 bg-amber-50 px-2 py-0.5 text-[10px] font-semibold text-amber-800">
+                            Chart Engine Mode
+                          </span>
+                        )}
+                        {chatResponseMode === 'offline_fallback' && (
+                          <span className="rounded-full border border-red-200 bg-red-50 px-2 py-0.5 text-[10px] font-semibold text-red-700">
+                            Offline Fallback
+                          </span>
+                        )}
+                      </div>
                       <div className="text-[11px] text-muted">{activePersona.specialty} · {activePersona.langs}</div>
                     </div>
                   </div>
-                  <button
-                    onClick={() => setTab('pricing')}
-                    className="rounded-xl border border-gold/30 bg-elevated px-3 py-1.5 text-[11px] font-semibold text-gold hover:bg-gold hover:text-white"
-                  >
-                    Unlock 1-to-1 Voice →
-                  </button>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <select
+                      aria-label="Voice language"
+                      value={voiceLanguage}
+                      onChange={(e) => setVoiceLanguage(e.target.value as 'hi-IN' | 'en-US' | 'en-GB')}
+                      className="rounded-xl border border-gold/25 bg-white px-2.5 py-1.5 text-[11px] font-medium text-ivory"
+                    >
+                      <option value="hi-IN">Hindi (Sarvam)</option>
+                      <option value="en-US">English US (Eleven)</option>
+                      <option value="en-GB">English UK (Eleven)</option>
+                    </select>
+                    {!voiceSession ? (
+                      <button
+                        onClick={startVoiceCall}
+                        className="flex items-center gap-1.5 rounded-xl bg-emerald-600 px-3 py-1.5 text-[11px] font-semibold text-white hover:bg-emerald-700"
+                      >
+                        <Phone className="h-3.5 w-3.5" />
+                        Call AI (Voice)
+                      </button>
+                    ) : (
+                      <button
+                        onClick={() => endVoiceCall()}
+                        className="rounded-xl bg-red-600 px-3 py-1.5 text-[11px] font-semibold text-white hover:bg-red-700"
+                      >
+                        End Call ({voiceElapsedSec}s)
+                      </button>
+                    )}
+                    <button
+                      onClick={() => setTab('pricing')}
+                      className="rounded-xl border border-gold/30 bg-elevated px-3 py-1.5 text-[11px] font-semibold text-gold hover:bg-gold hover:text-white"
+                    >
+                      Plans →
+                    </button>
+                  </div>
                 </div>
+
+                {voiceSession && (
+                  <div className="mb-3 flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-emerald-200 bg-emerald-50 px-4 py-2.5 text-xs text-emerald-900">
+                    <div>
+                      <strong>Live Voice UAT:</strong>{' '}
+                      {voiceSession.provider === 'sarvam' ? 'Sarvam Voice Agents (IN)' : 'ElevenAgents (Burst OFF)'} ·{' '}
+                      <span>{voiceElapsedSec}s / {voiceSession.maxAllowedSec}s allowance</span>
+                    </div>
+                    <div className="flex flex-wrap gap-1.5">
+                      <button
+                        onClick={() => endVoiceCall(3)}
+                        className="rounded-lg border border-emerald-300 bg-white px-2.5 py-1 text-[10px] font-semibold text-emerald-800"
+                      >
+                        Test 3s Drop (₹0)
+                      </button>
+                      <button
+                        onClick={() => endVoiceCall(30)}
+                        className="rounded-lg border border-emerald-300 bg-white px-2.5 py-1 text-[10px] font-semibold text-emerald-800"
+                      >
+                        Test 30s Pulse
+                      </button>
+                      <button
+                        onClick={() => endVoiceCall(60)}
+                        className="rounded-lg border border-emerald-300 bg-white px-2.5 py-1 text-[10px] font-semibold text-emerald-800"
+                      >
+                        Test 60s Pulse
+                      </button>
+                    </div>
+                  </div>
+                )}
+
+                {voiceSummary && !voiceSession && (
+                  <div className="mb-3 rounded-2xl border border-amber-200 bg-amber-50 px-4 py-2 text-xs text-amber-900">
+                    {voiceSummary}
+                  </div>
+                )}
 
                 <div className="min-h-[280px] space-y-3 rounded-2xl bg-obsidian/70 p-4">
                   {/* Auto-shared Default Birth Details Bubble */}
@@ -2382,6 +2745,40 @@ export default function App() {
           </div>
         )}
       </main>
+
+      {/* Instant Razorpay Checkout Status Modal */}
+      {paymentModal?.open && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/45 p-4 backdrop-blur-[2px]">
+          <div className="relative w-full max-w-md rounded-3xl border border-gold/25 bg-white p-6 text-center shadow-2xl">
+            <button
+              onClick={() => setPaymentModal(null)}
+              aria-label="Close"
+              className="absolute right-4 top-4 flex h-8 w-8 items-center justify-center rounded-full bg-obsidian text-sm font-bold text-muted hover:text-ivory"
+            >
+              ×
+            </button>
+            <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-elevated text-gold">
+              <CreditCard className="h-7 w-7" />
+            </div>
+            <h3 className="mt-3 text-lg font-bold text-ivory">{paymentModal.planName}</h3>
+            <div className="mt-1 text-2xl font-bold text-gold">{paymentModal.amountLabel}</div>
+            <p className="mt-3 text-xs leading-relaxed text-muted">{paymentModal.message}</p>
+            {paymentModal.status === 'mock' && (
+              <pre className="mt-3 overflow-x-auto rounded-xl bg-obsidian p-3 text-left text-[11px] text-ivory">
+{`RAZORPAY_KEY_ID=rzp_test_or_live_xxx
+RAZORPAY_KEY_SECRET=your_secret_here
+PUBLIC_WEB_URL=http://localhost:5173`}
+              </pre>
+            )}
+            <button
+              onClick={() => setPaymentModal(null)}
+              className="mt-5 min-h-[44px] w-full rounded-2xl bg-gold text-sm font-semibold text-white hover:bg-gold-dark"
+            >
+              {paymentModal.loading ? 'Please wait...' : 'Close'}
+            </button>
+          </div>
+        </div>
+      )}
 
       {/* Calm, Honest Upgrade Modal (shown when free questions end or user clicks View Plans) */}
       {showUpgradeModal && (

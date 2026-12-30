@@ -3,7 +3,14 @@ Allow: /
 Allow: /panchang
 Allow: /rashifal/
 Allow: /kundli-calculator
-Allow: /guides/
+Allow: /kundli-matching
+Allow: /calendar-2027
+Allow: /festivals
+Allow: /gochar
+Allow: /lalkitab
+Allow: /wellness
+Allow: /calculators
+Allow: /ai-astrologers
 Allow: /scholars
 Allow: /pricing
 Allow: /privacy
@@ -14,5 +21,30 @@ Disallow: /chat/
 Disallow: /vault/
 Disallow: /admin/
 Disallow: /api/
+
+# Explicit allow for AI search & citation engines on public pages
+User-agent: OAI-SearchBot
+Allow: /
+Disallow: /api/
+Disallow: /admin/
+Disallow: /vault/
+
+User-agent: PerplexityBot
+Allow: /
+Disallow: /api/
+Disallow: /admin/
+Disallow: /vault/
+
+User-agent: ClaudeBot
+Allow: /
+Disallow: /api/
+Disallow: /admin/
+Disallow: /vault/
+
+User-agent: Google-Extended
+Allow: /
+Disallow: /api/
+Disallow: /admin/
+Disallow: /vault/
 
 Sitemap: https://rksastro.ai/sitemap.xml

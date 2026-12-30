@@ -41,11 +41,34 @@ export const VaultProfileCreateSchema = z.object({
   guardianConfirmed: z.boolean().optional(),
 });
 
+export const BirthProfileSchema = z.object({
+  name: z.string().max(120).optional(),
+  dob: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+  tob: z.string().regex(/^\d{2}:\d{2}(:\d{2})?$/).optional().nullable(),
+  isTimeUnknown: z.boolean().optional(),
+  birthPlace: z.string().max(120).optional(),
+  latitude: z.number().min(-90).max(90).optional(),
+  longitude: z.number().min(-180).max(180).optional(),
+  ianaTimezone: z.string().min(3).max(64).optional(),
+});
+
+export const ConversationTurnSchema = z.object({
+  role: z.enum(['user', 'assistant']),
+  text: z.string().min(1).max(1200),
+});
+
 export const ChatRequestSchema = z.object({
-  agentSlug: z.string().min(2).max(64),
+  agentSlug: z.string().min(2).max(64).optional(),
+  personaId: z.string().min(2).max(64).optional(),
+  personaName: z.string().min(1).max(120).optional(),
+  personaSpecialty: z.string().min(1).max(200).optional(),
   kundliId: z.string().uuid().optional().nullable(),
+  activeProfileId: z.string().uuid().optional().nullable(),
+  birthProfile: BirthProfileSchema.optional(),
   message: z.string().min(1).max(800),
   language: z.string().default('en-US'),
+  languageMode: z.enum(['hi-IN', 'hinglish', 'en-IN', 'en-US', 'en-GB']).optional(),
+  conversationHistory: z.array(ConversationTurnSchema).max(12).optional(),
 });
 
 export const SafetyReportSchema = z.object({

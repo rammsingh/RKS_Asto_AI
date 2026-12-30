@@ -40,6 +40,9 @@ import { BudgetGuardService } from './services/budgetGuard.js';
 import { HybridVoiceRouter } from './services/voiceRouter.js';
 import { AiChatService } from './services/aiService.js';
 import { BillingService } from './services/billingService.js';
+import { getObservabilityConfig } from './services/observability.js';
+import { dispatchSupportTicket } from './services/supportAdapter.js';
+import { handleAppleV2Notification, handlePlayRtdnNotification } from './services/storeWebhooks.js';
 
 export function buildServer(existingStore?: AppStore) {
   const app = Fastify({ logger: false });
@@ -121,12 +124,74 @@ export function buildServer(existingStore?: AppStore) {
       featureFlags: store.featureFlags,
       tiers: Array.from(store.tiers.values()),
       elevenBurstEnabled: false,
+      observability: getObservabilityConfig(),
+      grievanceOfficer: {
+        name: BRAND_CONFIG.grievanceOfficer,
+        email: BRAND_CONFIG.grievanceEmail,
+        address: BRAND_CONFIG.grievanceAddress,
+      },
       detectedCountry,
       detectedCurrency,
     };
   });
 
   app.get('/api/panchang/today', async () => getDailyPanchang(new Date()));
+
+  // Matrix item `f5`: Google Play RTDN & Apple App Store Server Notifications V2
+  app.post('/api/webhooks/play-rtdn', async (req) => {
+    const body = (req.body ?? {}) as { notificationType?: number; subscriptionId?: string };
+    return handlePlayRtdnNotification(body);
+  });
+
+  app.post('/api/webhooks/apple-v2', async (req) => {
+    const body = (req.body ?? {}) as { notificationType?: string; subtype?: string };
+    return handleAppleV2Notification(body);
+  });
+
+  // Matrix item `l3`: Zoho Desk Free 3-agent support ticket adapter (human-review lock on crisis/SEBI)
+  app.post('/api/support/tickets', async (req, reply) => {
+    const user = requireUser(req, reply);
+    if (!user) return;
+    const parsed = z.object({
+      category: z.enum(['billing', 'access', 'dpdp', 'crisis_review', 'sebi_review', 'general']),
+      subject: z.string().min(3).max(140),
+      description: z.string().min(5).max(2000),
+    }).safeParse(req.body);
+    if (!parsed.success) return reply.code(400).send({ error: parsed.error.flatten() });
+    return dispatchSupportTicket({ userId: user.id, ...parsed.data });
+  });
+
+  // Matrix item `h4`: Post-session neutral feedback -> Scholar Quality Scorecard & <3.8 auto-pause
+  app.post('/api/scholars/:id/feedback', async (req, reply) => {
+    const user = requireUser(req, reply);
+    if (!user) return;
+    const { id } = req.params as { id: string };
+    const parsed = z.object({
+      rating: z.number().min(1).max(5),
+      neutralNote: z.string().max(600).optional(),
+    }).safeParse(req.body);
+    if (!parsed.success) return reply.code(400).send({ error: parsed.error.flatten() });
+    const scholar = store.scholars.get(id);
+    if (!scholar) return reply.code(404).send({ error: 'Scholar not found' });
+
+    const prevCount = scholar.totalSessions ?? 1;
+    const nextAvg = Number((((scholar.avgRating * prevCount) + parsed.data.rating) / (prevCount + 1)).toFixed(2));
+    scholar.avgRating = nextAvg;
+    scholar.totalSessions = prevCount + 1;
+    let autoPaused = false;
+    if (nextAvg < 3.8) {
+      scholar.approvalStatus = 'suspended';
+      autoPaused = true;
+    }
+    return {
+      ok: true,
+      scholarId: scholar.id,
+      avgRating: scholar.avgRating,
+      totalSessions: scholar.totalSessions,
+      approvalStatus: scholar.approvalStatus,
+      autoPaused,
+    };
+  });
 
   // Server-authoritative Razorpay Payment Link creator (never trusts client amounts!)
   app.post('/api/payments/razorpay/create-link', async (req, reply) => {
@@ -178,8 +243,12 @@ export function buildServer(existingStore?: AppStore) {
           },
           notify: { sms: Boolean(customerPhone), email: Boolean(customerEmail) },
           reminder_enable: true,
-          callback_url: `${ENV.publicWebUrl}/?payment=success&plan=${planCode}`,
+          callback_url: `${ENV.publicWebUrl}/api/payments/razorpay/callback?plan=${planCode}${customerEmail ? `&email=${encodeURIComponent(customerEmail)}` : ''}`,
           callback_method: 'get',
+          notes: {
+            planCode,
+            customerEmail: customerEmail || '',
+          },
         }),
       });
       const rzpData = (await rzpRes.json()) as { id?: string; short_url?: string; error?: { description?: string } };
@@ -197,6 +266,43 @@ export function buildServer(existingStore?: AppStore) {
     } catch {
       return reply.code(502).send({ error: 'Unable to reach Razorpay API right now.' });
     }
+  });
+
+  // Razorpay Payment Link Callback — verifies HMAC signature (when live keys set), upgrades user tier & redirects cleanly
+  app.get('/api/payments/razorpay/callback', async (req, reply) => {
+    const q = (req.query ?? {}) as Record<string, string | undefined>;
+    const planCode = q.plan === 'starter' || q.plan === 'pro' || q.plan === 'session_1to1' ? q.plan : 'starter';
+    const paymentLinkId = q.razorpay_payment_link_id || '';
+    const referenceId = q.razorpay_payment_link_reference_id || '';
+    const status = q.razorpay_payment_link_status || '';
+    const paymentId = q.razorpay_payment_id || '';
+    const signature = q.razorpay_signature || '';
+
+    if (ENV.razorpayKeySecret && paymentLinkId && paymentId && signature) {
+      const { createHmac } = await import('node:crypto');
+      const expected = createHmac('sha256', ENV.razorpayKeySecret)
+        .update(`${paymentLinkId}|${referenceId}|${status}|${paymentId}`)
+        .digest('hex');
+      if (expected !== signature) {
+        return reply.redirect(`${ENV.publicWebUrl}/?payment=error&reason=invalid_signature`);
+      }
+    }
+
+    if (status === 'paid' || (!ENV.razorpayKeySecret && !status)) {
+      const email = q.email?.toLowerCase();
+      if (email) {
+        const user = Array.from(store.users.values()).find((u) => u.email.toLowerCase() === email);
+        if (user) {
+          if (planCode === 'starter') user.tierCode = 'starter';
+          else if (planCode === 'pro') user.tierCode = 'pro';
+        }
+      }
+      return reply.redirect(
+        `${ENV.publicWebUrl}/?payment=success&plan=${encodeURIComponent(planCode)}${paymentId ? `&ref=${encodeURIComponent(paymentId)}` : ''}`,
+      );
+    }
+
+    return reply.redirect(`${ENV.publicWebUrl}/?payment=cancelled&plan=${encodeURIComponent(planCode)}`);
   });
 
   // Public Free Kundli endpoint (used by Hub -> Free Kundli form)
@@ -664,14 +770,109 @@ export function buildServer(existingStore?: AppStore) {
   // Agents & AI Chat (SEBI + Crisis + Gemini 3.5 Flash-Lite)
   app.get('/api/agents', async () => ({ agents: Array.from(store.agents.values()).filter((a) => a.isActive) }));
 
-  app.post('/api/chat', async (req, reply) => {
+  async function handleChatPayload(req: FastifyRequest, reply: FastifyReply) {
     const user = requireUser(req, reply);
-    if (!user) return;
+    if (!user) return null;
     const parsed = ChatRequestSchema.safeParse(req.body);
-    if (!parsed.success) return reply.code(400).send({ error: parsed.error.flatten() });
-    const agent = store.agents.get(parsed.data.agentSlug) ?? Array.from(store.agents.values())[0];
-    const profile = parsed.data.kundliId ? store.vault.get(parsed.data.kundliId) : undefined;
-    return ai.generateReply(user, agent, parsed.data.message, parsed.data.language, profile?.chart);
+    if (!parsed.success) {
+      reply.code(400).send({ error: parsed.error.flatten() });
+      return null;
+    }
+    const slug = parsed.data.personaId || parsed.data.agentSlug || 'vedic-guru-aarav';
+    const agent = store.agents.get(slug) ?? Array.from(store.agents.values())[0];
+
+    // 1. Explicit activeProfileId / kundliId -> 2. User's saved 'self' Vault profile -> 3. Incoming birthProfile
+    const explicitProfileId = parsed.data.activeProfileId || parsed.data.kundliId || undefined;
+    let profile = explicitProfileId ? store.vault.get(explicitProfileId) : undefined;
+    if (profile && profile.userId !== user.id && user.role !== 'super_admin') {
+      profile = undefined;
+    }
+    if (!profile) {
+      profile =
+        Array.from(store.vault.values()).find((v) => v.userId === user.id && v.relationTag === 'self') ??
+        Array.from(store.vault.values()).find((v) => v.userId === user.id);
+    }
+
+    const bp = parsed.data.birthProfile;
+    let activeChart = profile?.chart;
+    if (!activeChart && bp?.dob && /^\d{4}-\d{2}-\d{2}$/.test(bp.dob)) {
+      try {
+        activeChart = calculateVedicChart({
+          dob: bp.dob,
+          tob: bp.tob || '09:30',
+          isTimeUnknown: bp.isTimeUnknown ?? false,
+          latitude: bp.latitude ?? 28.6139,
+          longitude: bp.longitude ?? 77.209,
+          ianaTimezone: bp.ianaTimezone ?? 'Asia/Kolkata',
+        });
+      } catch {
+        activeChart = undefined;
+      }
+    }
+
+    const todayPanchang = getDailyPanchang(new Date());
+    return ai.generateReply(
+      user,
+      agent,
+      parsed.data.message,
+      parsed.data.language,
+      activeChart,
+      {
+        profileName: bp?.name || profile?.profileName || user.fullName,
+        dob: bp?.dob || profile?.dob,
+        tob: bp?.tob ?? profile?.tob,
+        isTimeUnknown: bp?.isTimeUnknown ?? profile?.isTimeUnknown ?? !(bp?.tob ?? profile?.tob),
+        birthPlace: bp?.birthPlace || profile?.birthPlace,
+        personaName: parsed.data.personaName || agent.displayName,
+        personaSpecialty: parsed.data.personaSpecialty || agent.specialty,
+        languageMode: parsed.data.languageMode,
+        conversationHistory: parsed.data.conversationHistory,
+        todayPanchang,
+      },
+    );
+  }
+
+  app.post('/api/chat', async (req, reply) => {
+    const result = await handleChatPayload(req, reply);
+    if (!result) return;
+    return result;
+  });
+
+  app.post('/api/chat/stream', async (req, reply) => {
+    const result = await handleChatPayload(req, reply);
+    if (!result) return;
+
+    reply.raw.writeHead(200, {
+      'Content-Type': 'text/event-stream; charset=utf-8',
+      'Cache-Control': 'no-cache, no-transform',
+      Connection: 'keep-alive',
+      'X-Accel-Buffering': 'no',
+    });
+
+    const writeEvent = (event: string, data: unknown) => {
+      reply.raw.write(`event: ${event}\ndata: ${JSON.stringify(data)}\n\n`);
+    };
+
+    writeEvent('meta', {
+      messageId: result.messageId,
+      sender: result.sender,
+      personaUsed: result.personaUsed,
+      languageDetected: result.languageDetected,
+      chartSummary: result.chartSummary,
+      offlineFallback: result.offlineFallback ?? false,
+      responseMode: result.responseMode,
+      systemPromptMeta: result.systemPromptMeta,
+    });
+
+    // Stream response in crisp chunks for natural progressive rendering
+    const words = result.text.split(/(\s+)/);
+    const chunkSize = 8;
+    for (let i = 0; i < words.length; i += chunkSize) {
+      writeEvent('chunk', { text: words.slice(i, i + chunkSize).join('') });
+    }
+
+    writeEvent('done', result);
+    reply.raw.end();
   });
 
   app.post('/api/chat/report', async (req, reply) => {

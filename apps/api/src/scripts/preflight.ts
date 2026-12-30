@@ -1,3 +1,5 @@
+import fs from 'node:fs';
+import path from 'node:path';
 import { ENV } from '../config.js';
 
 interface CheckResult {
@@ -28,10 +30,11 @@ function runPreflight(): CheckResult[] {
     detail: isProd ? 'Checked production secret lengths (values hidden)' : 'Development mode bypass allowed',
   });
 
+  const waTemplate = process.env.META_WA_UTILITY_TEMPLATE || 'rks_budget_alert';
   results.push({
     name: 'Meta WhatsApp Utility INR Cutover (Dec 31, 2026)',
-    ok: !isProd || process.env.META_WA_INR_BILLING_CONFIRMED === 'true',
-    detail: `META_WA_INR_BILLING_CONFIRMED=${process.env.META_WA_INR_BILLING_CONFIRMED ?? 'unset'} (alerts must use UTILITY ₹0.115/msg)`,
+    ok: (!isProd || process.env.META_WA_INR_BILLING_CONFIRMED === 'true') && waTemplate === 'rks_budget_alert',
+    detail: `META_WA_INR_BILLING_CONFIRMED=${process.env.META_WA_INR_BILLING_CONFIRMED ?? 'unset'}; template=${waTemplate} (UTILITY ₹0.115/msg)`,
   });
 
   results.push({
@@ -40,12 +43,27 @@ function runPreflight(): CheckResult[] {
     detail: `NODE_ENV=${ENV.nodeEnv}; AUTH_MODE=${process.env.AUTH_MODE ?? 'mock'}`,
   });
 
+  // Check SEO files for default domain placeholder reminder
+  const seoFiles = [
+    path.resolve(process.cwd(), '../web-mobile/index.html'),
+    path.resolve(process.cwd(), '../web-mobile/public/robots.txt'),
+    path.resolve(process.cwd(), '../web-mobile/public/sitemap.xml'),
+    path.resolve(process.cwd(), '../web-mobile/public/llms.txt'),
+    path.resolve(process.cwd(), '../web-mobile/src/lib/seoManager.ts'),
+  ];
+  const placeholderHits = seoFiles.filter((f) => fs.existsSync(f) && fs.readFileSync(f, 'utf8').includes('rksastro.ai')).length;
+  results.push({
+    name: 'SEO Canonical Domain Check',
+    ok: !isProd || placeholderHits === 0 || process.env.CUSTOM_DOMAIN_CONFIRMED === 'rksastro.ai',
+    detail: `Found rksastro.ai in ${placeholderHits}/5 SEO files (set CUSTOM_DOMAIN_CONFIRMED=rksastro.ai or update to your live domain)`,
+  });
+
   return results;
 }
 
 const checks = runPreflight();
 let failed = false;
-console.log('=== RKS Astro v3.0 Production Preflight ===');
+console.log('=== RKS Astro v3.1 Production Preflight ===');
 for (const c of checks) {
   console.log(`[${c.ok ? 'PASS' : 'FAIL'}] ${c.name} — ${c.detail}`);
   if (!c.ok) failed = true;

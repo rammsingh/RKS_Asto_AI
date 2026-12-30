@@ -1,14 +1,18 @@
 # RKS Astro — by RKS Global AI Consulting Pvt. Ltd.
 
-> Ad-free deterministic Vedic astrology (MIT astronomy-engine), hybrid AI voice, everyday Executive Clarity companion, and live 1:1 Master Scholar consultations across 17 locales.
+> Free deterministic Vedic astrology (MIT astronomy-engine), 16 Shodashvarga divisional charts (D1–D60), Sarva Ashtakvarga (337 pts), KP Lite (1–249 Horary), Lal Kitab, Lo Shu Grid, Tajik Varshaphal, 36-Guna Ashtakoota matching, Today's Panchang & Rahu Kaal, 2027 Indian Calendar & Festivals, 200 specialized AI Guides (75% female), free AI text chat, paid 1-to-1 AI Voice calling, and certified human astrologer consultations across 17 locales.
 
 ## Key Public Pages
-- [Home](https://rksastro.ai/): Overview of the 5-stage ad-free value ladder.
-- [Daily Panchang](https://rksastro.ai/panchang): Cached deterministic Tithi, Paksha, Nakshatra, and Moon/Sun sign.
-- [Free Kundli Calculator](https://rksastro.ai/kundli-calculator): Lahiri ayanamsha, D9 Navamsa, and Vimshottari Dasha.
-- [Master Scholars](https://rksastro.ai/scholars): Curated live 1:1 video consultations (non-recorded).
-- [Pricing](https://rksastro.ai/pricing): Starter Clarity (₹199/mo | $4.99/mo), Pro Executive (₹699/mo | $19.99/mo), 1:1 Master Session (₹5,000 | $120).
-- [Privacy & DPDP](https://rksastro.ai/privacy): Zero ads, zero financial document uploads, DPDP Act 2023/Rules 2025 compliance.
+- [Home](https://rksastro.ai/): Free Instant Kundli, Quick Tools, Today's Panchang, Daily/Weekly/Monthly/2027 Yearly Rashifal.
+- [Free Kundli Calculator](https://rksastro.ai/kundli-calculator): Lahiri, Raman & KP ayanamsha, interactive North/South Indian chart with Lagna rotation, D1–D60 Shodashvarga, Bhava Chalit, Ashtakvarga (337), Sade Sati factual timeline, KP Horary (1–249), Lal Kitab, Lo Shu Grid, and Varshaphal (2026–2030).
+- [Kundli Matching](https://rksastro.ai/kundli-matching): Non-fearful 36-Guna Ashtakoota compatibility breakdown.
+- [Daily Panchang & Rahu Kaal](https://rksastro.ai/panchang): Today's Tithi, Paksha, Nakshatra, Moon/Sun sign, and weekly Rahu Kaal guide.
+- [2027 Indian Calendar](https://rksastro.ai/calendar-2027): All 12 months of major Indian festivals, Ekadashi fasts, Purnima, Amavasya, and national days.
+- [Festivals 2027](https://rksastro.ai/festivals): Filterable directory of 2027 Indian festivals with Hindi names and calm traditions.
+- [AI Astrologers (200 Guides)](https://rksastro.ai/ai-astrologers): 200 specialized AI guides across 16 disciplines (Vedic, Love & Relationships, KP, Lal Kitab, Numerology, Tarot, Marriage Matching, Vastu, Reiki & Calm, Feng Shui, Horary, Nadi, Career, Mindfulness, Panchang, Prashna).
+- [Certified Human Experts](https://rksastro.ai/scholars): Curated live 1-to-1 voice consultations with verified human astrologers.
+- [Pricing](https://rksastro.ai/pricing): Free Start (₹0 / $0 — free charts + free AI text chat), Starter Voice (₹199/mo | $4.99/mo), Pro Voice (₹699/mo | $19.99/mo), Premium 1-to-1 Human Expert (₹5,000 | $120).
+- [Privacy & DPDP](https://rksastro.ai/privacy): DPDP Act 2023 & Rules 2025 compliance, zero financial document uploads, policy-safe ad placements outside private chat threads.
 - [Delete Account](https://rksastro.ai/delete-account): Public account deletion request flow.
 
 ## Safety & Positioning
