@@ -408,7 +408,7 @@ export default function App() {
 
   function notify(msg: string) {
     setToast(msg);
-    setTimeout(() => setToast((cur) => (cur === msg ? '' : cur)), 5000);
+    setTimeout(() => setToast((cur) => (cur === msg ? '' : cur)), 3500);
   }
 
   async function signIn(provider: 'google' | 'apple' | 'super_admin') {
@@ -1371,14 +1371,8 @@ export default function App() {
                       setVName(quickName.trim() || 'My Chart');
                       setVDob(quickDob);
                       setVPlace(quickCity || 'New Delhi');
-                      if (!userId) {
-                        setAuthSubMode('register');
-                        setTab('auth');
-                        notify('Sign in quickly with Google to save your free birth chart!');
-                      } else {
-                        setTab('vault');
-                        loadVault();
-                      }
+                      setHubSection('kundli');
+                      setTab('calendar');
                     }}
                     className="min-h-[42px] w-full rounded-xl bg-gold text-xs font-semibold text-white hover:bg-gold-dark"
                   >
@@ -1632,6 +1626,7 @@ export default function App() {
             initialSection={hubSection}
             panchang={panchang}
             userId={userId}
+            onSectionChange={setHubSection}
             onAskAi={(prompt) => {
               setInput(prompt);
               setTab('chat');

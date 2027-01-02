@@ -51,6 +51,7 @@ interface VedicHubProps {
   initialSection: HubSection;
   panchang: Record<string, string | number> | null;
   userId?: string | null;
+  onSectionChange?: (section: HubSection) => void;
   onAskAi: (prompt: string) => void;
   onAskAiPersona?: (slug: string, prompt: string) => void;
   onSaveToVault: (name: string, dob: string, place: string) => void;
@@ -93,6 +94,7 @@ export function VedicHub({
   initialSection,
   panchang,
   userId = null,
+  onSectionChange,
   onAskAi,
   onAskAiPersona,
   onSaveToVault,
@@ -231,6 +233,7 @@ export function VedicHub({
               key={t.id}
               onClick={() => {
                 setSection(t.id);
+                onSectionChange?.(t.id);
                 if (t.id === 'festivals') setCalMonth('all');
               }}
               className={`inline-flex items-center gap-1.5 rounded-xl px-3 py-2 text-xs font-semibold transition ${
