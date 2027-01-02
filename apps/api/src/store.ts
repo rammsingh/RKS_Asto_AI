@@ -53,6 +53,8 @@ export interface UserRecord {
   lifetimeChatUsed: number;
   monthlyChatUsed: number;
   monthlyVoiceSecUsed: number;
+  freePastVisionUsed?: number;
+  visionDeepDiveCredits?: number;
   age18ConfirmedAt?: string;
   consentAcceptedAt?: string;
   marketingOptIn: boolean;
@@ -162,6 +164,7 @@ export class AppStore {
   tiers = new Map<TierCode, TierEntitlement>();
   users = new Map<string, UserRecord>();
   deviceClaims = new Map<string, string>(); // deviceIdHash -> userId
+  visionDeviceClaims = new Set<string>(); // deviceIdHash that claimed 1 free past vision question
   vault = new Map<string, VaultProfile>();
   agents = new Map<string, AgentRecord>();
   messages: Array<{ id: string; userId: string; agentSlug: string; sender: string; text: string; createdAt: string; estCostInr: number }> = [];
@@ -175,7 +178,7 @@ export class AppStore {
   funnelEvents: Array<{ id: string; userId: string; fromStage: string; toStage: string; triggerReason: string; revenueInr: number; createdAt: string }> = [];
   budgetGuardrails = new Map<BudgetCategory, BudgetGuardrail>();
   budgetAlertLogs: BudgetAlertLog[] = [];
-  dpdpConsentLogs: Array<{ id: string; userId: string; purposeCode: string; action: 'granted' | 'withdrawn'; createdAt: string }> = [];
+  dpdpConsentLogs: Array<{ id: string; userId: string; purposeCode: string; action: 'granted' | 'withdrawn'; locale?: string; policyVersion?: string; createdAt: string }> = [];
   dpdpRightsRequests: Array<{ id: string; userId: string; requestType: string; details?: string; slaDueAt: string; status: string; createdAt: string }> = [];
   accessRequests: AccessRequestRecord[] = [];
   chartNotes: Array<{

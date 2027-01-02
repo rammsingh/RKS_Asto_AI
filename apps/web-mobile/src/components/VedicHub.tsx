@@ -24,6 +24,7 @@ import {
 import { PlaceAutocomplete, type SelectedPlace } from './PlaceAutocomplete';
 import { AdSlot } from './AdSlot';
 import { AdvancedChartLab } from './AdvancedChartLab';
+import { JaiminiTransitCard } from './JaiminiTransitCard';
 
 export type HubSection =
   | 'kundli'
@@ -387,6 +388,13 @@ export function VedicHub({
               if (onAskAiPersona) onAskAiPersona(slug, prompt);
               else onAskAi(prompt);
             }}
+          />
+          <JaiminiTransitCard
+            dob={kDob}
+            tob={kTob}
+            latitude={kCoords.lat}
+            longitude={kCoords.lon}
+            ianaTimezone={kCoords.tz}
           />
           <AdSlot slotId="kundli-below-chart" format="horizontal" />
         </div>

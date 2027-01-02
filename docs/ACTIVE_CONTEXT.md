@@ -1,7 +1,7 @@
 # Active Context — RKS Astro & Clarity Platform (v3.1)
 
-**Last Updated:** 2026-12-30 (Pushed `9efa764` to `origin/main` + Performance & Doc Sync Pass)  
-**Current Phase:** UAT-Ready Build Pushed (`https://github.com/rammsingh/RKS_Asto_AI.git`, `main`)  
+**Last Updated:** 2027-01-02 (Live on AWS Lightsail `http://13.206.35.88/` + Jaimini Suite + Transit×Dasha Heatmap + DPDP Vision Intake)  
+**Current Phase:** Production Beta Live (`http://13.206.35.88/`, `$12/mo` Mumbai `ap-south-1a`)  
 **Product Model:** v3.1 — **Ad-Supported Free Charts + Fair-Use AI Text Chat · Paid 1-to-1 Voice AI Calling & Human Experts**  
 **Super Admin Identity:** `ramakant1352@gmail.com` · `9654946353`  
 **Brand Theme:** Auspicious Hindu **Light Yellow (`#FFFDF2` / `#FFF3C4`) & Kumkum Red (`#C62828` / `#9E1F1F`)** with 12-ray Radiant Vedic Sun (Surya) logo (`apps/web-mobile/public/rks-astro-logo.svg`, clickable → Home)
@@ -31,6 +31,8 @@
   - **6 Matrix Items Closed (Code Complete):** `f5` (`storeWebhooks.ts`), `v3` (grievance officer metadata), `h4` (scholar feedback `<3.8` auto-pause), `o3` (`observability.ts` PII scrub, `sendDefaultPii: false`), `o6` (`backup_restore_drill.sh`), `l3` (`supportAdapter.ts` Zoho Desk Free adapter).
   - **SEO & GEO:** `index.html` JSON-LD, `robots.txt` (AI crawlers allowed), `sitemap.xml` (28 URLs), `llms.txt`, and dynamic `seoManager.ts`.
   - **Performance Pass:** 60s TTL cache on `getDailyPanchang` + Vite `manualChunks` (`react-vendor`, `lucide-icons`).
+  - **Jaimini Suite & Transit × Dasha Heatmap (`2027-01-02`):** `packages/astrology/src/jaimini.ts` (7 Chara Karakas, Atmakaraka, Amatyakaraka, Arudha Lagna, Karakamsha) & `transitHeatmap.ts` (30/90/365d calm windows: `quiet`/`steady`/`high_focus`/`review`), API routes `/api/astrology/jaimini` & `/api/astrology/transit-heatmap`, and `JaiminiTransitCard.tsx` inside Hub → Free Kundli.
+  - **DPDP Sec 6 Ephemeral Palm/Face Reflection (`2027-01-02`):** `visionService.ts` + `VisionReadingPanel.tsx` + Home Top Marketing Banner (`1 Free Past Question → ₹151 / $5` Razorpay `vision_deep_dive_pack`), strictly ephemeral (wiped in `finally{}`), `<18` block, Aadhaar/bank doc rejection, Crisis/SEBI bypass preserved.
 - **AstroSage-Parity Deterministic Utilities Added (`packages/astrology/src/utilities.ts` + `AdvancedChartLab.tsx`):**
   - Interactive North/South chart toggle, Ayanamsha selector (`Lahiri`, `Raman`, `KP`), click-any-house Lagna rotation, Degree & Nakshatra/Pada overlay.
   - All 16 Shodashvarga divisional charts (`D1`–`D60`), Bhava Chalit, Sarva Ashtakvarga (`337` canonical pts), calm Sade Sati & Mangal factual timeline.

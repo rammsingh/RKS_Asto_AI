@@ -26,6 +26,7 @@ import { VedicHub, type HubSection } from './components/VedicHub';
 import { PlaceAutocomplete } from './components/PlaceAutocomplete';
 import { AdSlot } from './components/AdSlot';
 import { PersonaAvatar } from './components/PersonaAvatar';
+import { VisionReadingPanel } from './components/VisionReadingPanel';
 import { applySeoMeta } from './lib/seoManager';
 import { RASHIFAL_2027 } from './data/vedicHubData';
 import { AI_ASTROLOGERS, AI_DISCIPLINES, AI_LANGUAGES } from './data/aiAstrologers';
@@ -1307,6 +1308,32 @@ export default function App() {
         {/* HOME — Clean AstroSage-inspired layout (Zero Ads, Zero Clutter) */}
         {tab === 'home' && (
           <div className="space-y-6">
+            {/* Top Marketing Highlight Banner — 1 Free Past Question -> ₹151 / $5 */}
+            <div className="flex flex-wrap items-center justify-between gap-4 rounded-3xl border border-[#C62828]/25 bg-gradient-to-r from-[#FFF8D6] via-[#FFFDF2] to-[#FFE7D6] p-4 shadow-sm sm:px-6 sm:py-4">
+              <div className="space-y-1.5">
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="rounded-full bg-[#C62828] px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-white">
+                    New · Highlight
+                  </span>
+                  <span className="text-sm font-bold text-[#7F1D1D] sm:text-base">
+                    1 Free Past-Pattern Question — DOB + Optional Palm &amp; Face AI Reflection
+                  </span>
+                </div>
+                <ul className="flex flex-wrap gap-x-4 gap-y-1 text-[11px] font-medium text-ivory">
+                  <li>• <strong>1st Past Question FREE</strong> (Then {currency === 'INR' ? '₹151' : '$5'} Deep-Dive Pack)</li>
+                  <li>• Grounded in Lagna, Moon &amp; Dasha</li>
+                  <li>• Ephemeral &amp; DPDP Sec 6 Consented (18+)</li>
+                  <li>• Hindi · Hinglish · English</li>
+                </ul>
+              </div>
+              <button
+                onClick={() => setTab('chat')}
+                className="shrink-0 rounded-xl bg-[#C62828] px-4 py-2.5 text-xs font-bold text-white shadow-sm hover:bg-[#9E1F1F]"
+              >
+                Try 1 Free Question →
+              </button>
+            </div>
+
             {/* Hero Banner + Iconic Quick Free Kundli Form */}
             <section className="grid gap-6 rounded-3xl bg-gradient-to-br from-gold to-gold-dark p-6 text-white shadow-md lg:grid-cols-12 lg:items-center lg:p-8">
               <div className="space-y-4 lg:col-span-7">
@@ -1920,6 +1947,67 @@ export default function App() {
                   </div>
                 </div>
               </div>
+
+              {/* DPDP-Consented Palm & Face Reflection (1 Free Past Question -> ₹151 / $5) */}
+              <VisionReadingPanel
+                userId={userId}
+                defaultDob={regDob || '1995-05-15'}
+                defaultTob={regTob || '09:30'}
+                currency={currency}
+                locale={lang}
+                onNotify={notify}
+                onRequireAuth={() => {
+                  setAuthSubMode('login');
+                  setTab('auth');
+                  notify('Sign in first to claim your 1 free past-pattern reflection.');
+                }}
+                onUnlockPack={async () => {
+                  const amountLabel = currency === 'INR' ? '₹151' : '$5';
+                  setPaymentModal({
+                    open: true,
+                    loading: true,
+                    planName: 'Vision Deep-Dive Pack',
+                    amountLabel,
+                    status: 'loading',
+                    message: 'Creating your secure Razorpay payment link...',
+                  });
+                  try {
+                    const res = await fetch('/api/payments/razorpay/create-link', {
+                      method: 'POST',
+                      headers: { 'Content-Type': 'application/json' },
+                      body: JSON.stringify({
+                        planCode: 'vision_deep_dive_pack',
+                        currency,
+                        customerName: userName || undefined,
+                      }),
+                    });
+                    const data = await res.json();
+                    if (data.paymentUrl) {
+                      window.location.href = data.paymentUrl;
+                      return;
+                    }
+                    setPaymentModal({
+                      open: true,
+                      loading: false,
+                      planName: 'Vision Deep-Dive Pack',
+                      amountLabel,
+                      status: 'mock',
+                      message:
+                        data.message ||
+                        'Add RAZORPAY_KEY_ID and RAZORPAY_KEY_SECRET to .env to redirect to live Razorpay checkout.',
+                    });
+                  } catch {
+                    setPaymentModal({
+                      open: true,
+                      loading: false,
+                      planName: 'Vision Deep-Dive Pack',
+                      amountLabel,
+                      status: 'error',
+                      message: 'Unable to reach Razorpay API right now.',
+                    });
+                  }
+                }}
+              />
 
               {/* Dual Mode Switcher */}
               <div className="flex flex-wrap items-center gap-2">

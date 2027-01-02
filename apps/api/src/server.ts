@@ -21,6 +21,8 @@ import {
 import {
   calculateVedicChart,
   computeCompatibilitySummary,
+  computeJaiminiSummary,
+  generateTransitHeatmap,
   getDailyPanchang,
   adjustChartAyanamsha,
   calculateShodashvarga,
@@ -39,6 +41,7 @@ import { checkDbHealth } from './db/pool.js';
 import { BudgetGuardService } from './services/budgetGuard.js';
 import { HybridVoiceRouter } from './services/voiceRouter.js';
 import { AiChatService } from './services/aiService.js';
+import { processVisionReading, VISION_POLICY_VERSION } from './services/visionService.js';
 import { BillingService } from './services/billingService.js';
 import { getObservabilityConfig } from './services/observability.js';
 import { dispatchSupportTicket } from './services/supportAdapter.js';
@@ -205,7 +208,7 @@ export function buildServer(existingStore?: AppStore) {
   // Server-authoritative Razorpay Payment Link creator (never trusts client amounts!)
   app.post('/api/payments/razorpay/create-link', async (req, reply) => {
     const parsed = z.object({
-      planCode: z.enum(['starter', 'pro', 'session_1to1']),
+      planCode: z.enum(['starter', 'pro', 'session_1to1', 'vision_deep_dive_pack']),
       currency: z.enum(['INR', 'USD']).default('INR'),
       customerName: z.string().max(80).optional(),
       customerEmail: z.string().email().optional(),
@@ -214,10 +217,11 @@ export function buildServer(existingStore?: AppStore) {
     if (!parsed.success) return reply.code(400).send({ error: parsed.error.flatten() });
 
     const { planCode, currency, customerName, customerEmail, customerPhone } = parsed.data;
-    const PLAN_AMOUNTS: Record<'starter' | 'pro' | 'session_1to1', { inr: number; usd: number; label: string }> = {
+    const PLAN_AMOUNTS: Record<'starter' | 'pro' | 'session_1to1' | 'vision_deep_dive_pack', { inr: number; usd: number; label: string }> = {
       starter: { inr: 19900, usd: 499, label: 'RKS Astro — Starter Voice Plan (Monthly)' },
       pro: { inr: 69900, usd: 1999, label: 'RKS Astro — Pro Voice Plan (Monthly)' },
       session_1to1: { inr: 500000, usd: 12000, label: 'RKS Astro — Premium 1-to-1 Human Expert Session' },
+      vision_deep_dive_pack: { inr: 15100, usd: 500, label: 'RKS Astro — Vision Deep-Dive Pack (Palm + Face + Full Blueprint)' },
     };
     const meta = PLAN_AMOUNTS[planCode];
     const amount = currency === 'INR' ? meta.inr : meta.usd;
@@ -280,7 +284,10 @@ export function buildServer(existingStore?: AppStore) {
   // Razorpay Payment Link Callback — verifies HMAC signature (when live keys set), upgrades user tier & redirects cleanly
   app.get('/api/payments/razorpay/callback', async (req, reply) => {
     const q = (req.query ?? {}) as Record<string, string | undefined>;
-    const planCode = q.plan === 'starter' || q.plan === 'pro' || q.plan === 'session_1to1' ? q.plan : 'starter';
+    const planCode =
+      q.plan === 'starter' || q.plan === 'pro' || q.plan === 'session_1to1' || q.plan === 'vision_deep_dive_pack'
+        ? q.plan
+        : 'starter';
     const paymentLinkId = q.razorpay_payment_link_id || '';
     const referenceId = q.razorpay_payment_link_reference_id || '';
     const status = q.razorpay_payment_link_status || '';
@@ -304,6 +311,9 @@ export function buildServer(existingStore?: AppStore) {
         if (user) {
           if (planCode === 'starter') user.tierCode = 'starter';
           else if (planCode === 'pro') user.tierCode = 'pro';
+          else if (planCode === 'vision_deep_dive_pack') {
+            user.visionDeepDiveCredits = (user.visionDeepDiveCredits ?? 0) + 3;
+          }
         }
       }
       return reply.redirect(
@@ -312,6 +322,27 @@ export function buildServer(existingStore?: AppStore) {
     }
 
     return reply.redirect(`${ENV.publicWebUrl}/?payment=cancelled&plan=${encodeURIComponent(planCode)}`);
+  });
+
+  // Jaimini Suite (Atmakaraka, Amatyakaraka, Arudha Lagna, Karakamsha) — zero LLM cost
+  app.post('/api/astrology/jaimini', async (req, reply) => {
+    const parsed = BirthPayloadSchema.safeParse(req.body);
+    if (!parsed.success) return reply.code(400).send({ error: parsed.error.flatten() });
+    const chart = calculateVedicChart(parsed.data);
+    return {
+      chart: { ascendantSign: chart.ascendantSign, moonSign: chart.moonSign, moonNakshatra: chart.moonNakshatra },
+      jaimini: computeJaiminiSummary(chart),
+    };
+  });
+
+  // Transit × Dasha Heatmap & Decision Windows (30 / 90 / 365 days) — zero LLM cost
+  app.post('/api/astrology/transit-heatmap', async (req, reply) => {
+    const parsed = BirthPayloadSchema.extend({
+      horizonDays: z.union([z.literal(30), z.literal(90), z.literal(365)]).default(30),
+    }).safeParse(req.body);
+    if (!parsed.success) return reply.code(400).send({ error: parsed.error.flatten() });
+    const chart = calculateVedicChart(parsed.data);
+    return generateTransitHeatmap(chart, parsed.data.horizonDays);
   });
 
   // Public Free Kundli endpoint (used by Hub -> Free Kundli form)
@@ -673,6 +704,8 @@ export function buildServer(existingStore?: AppStore) {
       if (v.userId === user.id) store.vault.delete(k);
     }
     store.messages = store.messages.filter((m) => m.userId !== user.id);
+    user.visionDeepDiveCredits = 0;
+    user.freePastVisionUsed = 0;
     store.dpdpRightsRequests.push({
       id: randomUUID(),
       userId: user.id,
@@ -892,6 +925,79 @@ export function buildServer(existingStore?: AppStore) {
     const report = { id: randomUUID(), userId: user.id, ...parsed.data, status: 'open', createdAt: new Date().toISOString() };
     store.safetyReports.unshift(report);
     return reply.code(201).send(report);
+  });
+
+  // Ephemeral Palm & Face Photo AI Reflection (DPDP Act 2023 Sec 6 + Sec 9)
+  const VisionPhotoSchema = z.object({
+    slot: z.enum(['left_palm', 'right_palm', 'face_photo']),
+    mimeType: z.enum(['image/jpeg', 'image/png', 'image/webp']),
+    dataBase64: z.string().min(16).max(2_500_000),
+  });
+
+  app.post('/api/vision/reading', async (req, reply) => {
+    const user = requireUser(req, reply);
+    if (!user) return;
+    const parsed = z.object({
+      deviceIdHash: z.string().min(4).max(128).default('web-session'),
+      dob: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+      tob: z.string().optional().nullable(),
+      latitude: z.number().min(-90).max(90).optional(),
+      longitude: z.number().min(-180).max(180).optional(),
+      ianaTimezone: z.string().optional(),
+      question: z.string().min(3).max(600),
+      locale: z.string().default('en-IN'),
+      dpdpConsentAccepted: z.boolean(),
+      photos: z.array(VisionPhotoSchema).max(3).default([]),
+    }).safeParse(req.body);
+    if (!parsed.success) return reply.code(400).send({ error: parsed.error.flatten() });
+
+    let chart;
+    try {
+      chart = calculateVedicChart({
+        dob: parsed.data.dob,
+        tob: parsed.data.tob || '09:30',
+        latitude: parsed.data.latitude ?? 28.6139,
+        longitude: parsed.data.longitude ?? 77.209,
+        ianaTimezone: parsed.data.ianaTimezone ?? 'Asia/Kolkata',
+      });
+    } catch {
+      chart = undefined;
+    }
+
+    const result = await processVisionReading(store, {
+      user,
+      deviceIdHash: parsed.data.deviceIdHash,
+      dob: parsed.data.dob,
+      tob: parsed.data.tob,
+      question: parsed.data.question,
+      locale: parsed.data.locale,
+      dpdpConsentAccepted: parsed.data.dpdpConsentAccepted,
+      photos: parsed.data.photos,
+      chart,
+    });
+    return reply.code(result.status).send(result.body);
+  });
+
+  app.post('/api/vision/consent/withdraw', async (req, reply) => {
+    const user = requireUser(req, reply);
+    if (!user) return;
+    const locale = ((req.body ?? {}) as { locale?: string }).locale || user.preferredLanguage;
+    const logId = randomUUID();
+    store.dpdpConsentLogs.push({
+      id: logId,
+      userId: user.id,
+      purposeCode: 'palm_face_vision_reading',
+      action: 'withdrawn',
+      locale,
+      policyVersion: VISION_POLICY_VERSION,
+      createdAt: new Date().toISOString(),
+    });
+    return {
+      ok: true,
+      consentLogId: logId,
+      ephemeralPurged: true,
+      message: 'DPDP Section 6 consent withdrawn and all ephemeral visual inputs purged immediately.',
+    };
   });
 
   // Hybrid Voice Router (Sarvam IN + ElevenAgents US/UK, Burst OFF)
